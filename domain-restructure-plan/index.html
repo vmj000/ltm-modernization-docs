@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Domain Restructure Plan — LTI Midtree</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#24292f;max-width:900px;margin:0 auto;padding:32px 28px;background:#fff;}
+h1{font-size:1.9rem;border-bottom:1px solid #d0d7de;padding-bottom:8px;}
+h2{font-size:1.4rem;border-bottom:1px solid #d0d7de;padding-bottom:6px;margin-top:28px;}
+h3{font-size:1.1rem;margin-top:22px;}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13.5px;}
+th,td{border:1px solid #d0d7de;padding:6px 10px;text-align:left;}
+th{background:#f6f8fa;font-weight:600;}tr:nth-child(even){background:#f6f8fa;}
+code{background:#f6f8fa;padding:2px 5px;border-radius:3px;font-family:'SFMono-Regular',Consolas,monospace;font-size:.9em;}
+pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow-x:auto;}pre code{background:none;padding:0;}
+a{color:#0969da;text-decoration:none;}blockquote{border-left:3px solid #d0d7de;padding-left:12px;color:#57606a;}
+.back{display:inline-block;margin-bottom:18px;font-size:14px;}
+</style>
+</head>
+<body>
+<a class="back" href="../index.html">&larr; Back to engagement portal</a>
+
+<header id="title-block-header">
+<h1 class="title">Domain Restructure Plan — LTI Midtree</h1>
+</header>
+<h1 id="domain-restructuring-plan--lti-midtree">Domain Restructuring
+Plan — LTM (LTIMindtree)</h1>
+<ul>
+<li><strong>Engagement:</strong> LTM (LTIMindtree — DP Guidance
+/ Revenue Guidance)</li>
+<li><strong>Date:</strong> 2026-07-03</li>
+<li><strong>Skill:</strong> <code>domain-restructure-plan</code> (Chain
+5)</li>
+<li><strong>Detected mode:</strong> <strong>POST-TRANSPILATION</strong>
+— a transpiled C# project exists at <code>dotnet/</code> (solution
+<code>LtiMidtree.sln</code>, <code>net8.0</code>) and Chain 3 transform
+(<code>tsql-to-csharp-agentic</code>) plus Chain 4 SonarQube cleanup are
+complete. This is a <strong>plan-only reorganization of the existing
+<code>dotnet/</code> project into domain-driven folders</strong> — NOT a
+pre-pipeline Modernization-Unit split. The original <code>dotnet/</code>
+stays untouched as the reference baseline; the restructured code (if
+approved) lands in a <strong>new peer project</strong>,
+<code>dotnet_domainified/</code>.</li>
+<li><strong>Source report:</strong>
+<code>analysis/domainify/output/analysis_artifacts/recommended_contexts.json</code>
+and
+<code>analysis/domainify/output/domainification_report_latest.md</code>
+(structural <code>--recommend</code> pass, run_id
+<code>20260703_055411</code>, Bedrock Claude Opus 4.6).</li>
+<li><strong>Target language:</strong> C# / .NET 8 (matches the source
+project).</li>
+</ul>
+<hr />
+<h2 id="overview">Overview</h2>
+<p>Domainify recommended <strong>5 bounded contexts</strong> across
+<strong>34 relational tables / 33 modernized entity classes</strong>.
+The transpiled project realizes only <strong>2 service families</strong>
+(one per in-scope stored procedure) plus a shared repository and a
+minimal-API host. This is a <strong>2-procedure preview
+engagement</strong>, so the plan must reconcile a 5-context
+<em>logical</em> model against a code surface that has 2
+<em>behavioral</em> units. See <strong><a href="#honest-scope-recommendation">Honest Scope
+Recommendation</a></strong> — the recommended scope is a
+<strong>pragmatic 2-aggregate grouping with the other contexts carried
+as entity-only (reference) folders</strong>, NOT a mechanical 5-way
+service split.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Current (<code>dotnet/</code>)</th>
+<th>Target (<code>dotnet_domainified/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organization</td>
+<td>Layer-first (<code>Services/</code>, <code>Data/</code>,
+<code>Entities/</code>)</td>
+<td>Domain-first (one folder per bounded context)</td>
+</tr>
+<tr>
+<td>Services</td>
+<td>2 aggregate services in one flat <code>Services/</code> folder</td>
+<td>2 aggregate services placed in their owning context</td>
+</tr>
+<tr>
+<td>Entities</td>
+<td>33 collection classes in one
+<code>RelmigDocumentModels.cs</code></td>
+<td>Split by owning context (one <code>Models/</code> folder each)</td>
+</tr>
+<tr>
+<td>Repository</td>
+<td>1 shared <code>IProcedureRepository</code></td>
+<td>Shared kernel (<code>Shared/Data/</code>) — used by all
+contexts</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="mongodb-document-model-reconciliation--table-only-fallback">MongoDB
+Document-Model Reconciliation — table-only fallback</h2>
+<blockquote>
+<p><strong>Document-model collapse map not found — placement falls back
+to table-only mapping.</strong>
+<code>analysis/state-tracer-results-to-integration-tests/output/deployed-model-map.json</code>
+is absent (that output dir contains only <code>.skill-start</code>,
+<code>.skill-complete</code>, <code>novel-input-gaps.md</code>). The
+embedded <code>.relmig</code> fallback is also not applicable:
+<code>relmig-sync</code> recorded
+<code>resolution: flatten-to-references</code>,
+<code>embeddings_removed: 13</code>,
+<code>top_level_collections: 33</code> — the deployed document model was
+<strong>flattened so every one of the 33 tables is its own top-level
+collection with zero embeddings</strong>.
+<code>embedding_strategy: none (table-only fallback)</code>.</p>
+</blockquote>
+<p><strong>Consequence:</strong> there are <strong>no embedded
+children</strong>, therefore <strong>no cross-context
+embeddings</strong> and <strong>no co-location moves</strong>. Physical
+package == logical context for every entity class. Seam detection
+reduces to the classic rule: a service that writes <strong>separate
+top-level collections owned by different contexts</strong> is a genuine
+seam; a service that writes only its own collection(s) is
+single-aggregate. (See <a href="#seam-points--cross-context-artifacts">Seam Points</a>.)</p>
+<p>Collapse summary:
+<code>34 tables → 33 top-level collections + 0 embedded children</code>
+(34 Domainify tables; <code>MonthsOfCycle</code> and the 33 modernized
+classes reconcile 1:1 except for the RM singular/plural normalization
+noted below).</p>
+<hr />
+<h2 id="recommended-bounded-contexts">Recommended Bounded Contexts</h2>
+<p>Domainify&#39;s structural pass emitted <strong>two contexts both
+literally named &quot;Revenue Guidance&quot;</strong> (<code>domain_id</code> 0
+and 1) — a documented structural-pass naming collision (flagged at Gate
+2). They are <strong>distinct contexts with disjoint entity sets and
+different aggregate roots</strong>; they are NOT merged here. This plan
+disambiguates them by their aggregate scope:</p>
+<ul>
+<li><strong>Revenue Guidance (Account-level)</strong> =
+<code>domain_id 0</code> — account/portfolio-grain adjustments and
+contracted/high-prob revenue (root: <code>AccountAdjustments</code>,
+<code>FinalContractedRevenue</code>).</li>
+<li><strong>Revenue Guidance (Project-level)</strong> =
+<code>domain_id 1</code> — project-grain revenue drive, milestones, PRR,
+billed hours (root: <code>ProjectRevenueGuidance</code>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Context (disambiguated)</th>
+<th>domain_id</th>
+<th>Business capability</th>
+<th>Entities</th>
+<th>Key aggregates</th>
+<th>Cohesion</th>
+<th>Grade</th>
+<th>Complexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Revenue Guidance (Account-level)</strong></td>
+<td>0</td>
+<td>Revenue planning: account adjustments, contracted revenue, high-prob
+&amp; opportunity projections at parent/child level</td>
+<td>10</td>
+<td><code>AccountAdjustments</code>,
+<code>FinalContractedRevenue</code></td>
+<td>0.622</td>
+<td><strong>C</strong></td>
+<td>medium</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Revenue Guidance (Project-level)</strong></td>
+<td>1</td>
+<td>Project revenue forecasting: revenue drive, adjustments,
+milestone/PRR revenue, billed hours across cycles</td>
+<td>8</td>
+<td><code>ProjectRevenueGuidance</code>,
+<code>ProjectAdjustments</code>, <code>MilestoneRevenue</code></td>
+<td>0.571</td>
+<td><strong>C</strong></td>
+<td>medium</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Revenue Reporting</strong></td>
+<td>2</td>
+<td>Revenue-recognition sign-off &amp; period-based reporting
+(low-cohesion <strong>catch-all</strong>)</td>
+<td>6</td>
+<td><code>Account_Sign_Off_Contract_Revenue_Status</code>,
+<code>DP_App_CurrentReportingPeriodDetails</code></td>
+<td>0.000</td>
+<td><strong>D</strong></td>
+<td>low</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Guidance Workflow</strong></td>
+<td>3</td>
+<td>Submission / approval / commitment workflow + role-based access</td>
+<td>6</td>
+<td><code>GuidanceCommitment</code>, <code>SubmissionStatus</code>,
+<code>GuidanceAccess</code></td>
+<td>0.867</td>
+<td><strong>A</strong></td>
+<td>medium</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Guidance Estimation</strong></td>
+<td>4</td>
+<td>Default &amp; modified drive estimation parameters + std on/off
+config</td>
+<td>4</td>
+<td><code>DP_Guidance_Project_Default_Estimate_Drive</code>,
+<code>..._Modified_Estimate_Drive</code></td>
+<td>0.833</td>
+<td><strong>A</strong></td>
+<td>low</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Entity totals:</strong> 10 + 8 + 6 + 6 + 4 = 34 Domainify
+entities → 33 modernized entity classes (RM normalizes
+<code>MonthsOfCycle</code> and collapses no others; the two &quot;extra&quot;
+Domainify entities net out through singular/plural class naming).</p>
+<p>Proposed target namespace root:
+<code>LtiMidtree.Domainified</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Target C# folder / namespace</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Revenue Guidance (Account-level)</td>
+<td><code>RevenueGuidanceAccount/</code> →
+<code>LtiMidtree.Domainified.RevenueGuidanceAccount</code></td>
+</tr>
+<tr>
+<td>Revenue Guidance (Project-level)</td>
+<td><code>RevenueGuidanceProject/</code> →
+<code>LtiMidtree.Domainified.RevenueGuidanceProject</code></td>
+</tr>
+<tr>
+<td>Revenue Reporting</td>
+<td><code>RevenueReporting/</code> →
+<code>LtiMidtree.Domainified.RevenueReporting</code></td>
+</tr>
+<tr>
+<td>Guidance Workflow</td>
+<td><code>GuidanceWorkflow/</code> →
+<code>LtiMidtree.Domainified.GuidanceWorkflow</code></td>
+</tr>
+<tr>
+<td>Guidance Estimation</td>
+<td><code>GuidanceEstimation/</code> →
+<code>LtiMidtree.Domainified.GuidanceEstimation</code></td>
+</tr>
+<tr>
+<td>Shared kernel</td>
+<td><code>Shared/</code> → <code>LtiMidtree.Domainified.Shared</code>
+(repo, envelope, parity host, DI)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Quality caveat carried from Domainify</strong>
+(<code>comparison_summary.quality_caveat</code>): contexts are derived
+from a <strong>procedures-only stub schema</strong> (inferred tables,
+<strong>0 physical FK</strong>); bounded-context quality is
+<strong>inference-bounded</strong>. One context (<strong>Revenue
+Reporting, grade D, cohesion 0.0</strong>) is an explicit
+<strong>low-cohesion catch-all</strong> of leftover reference/lookup
+tables — treat it as a bucket, not a cohesive aggregate.</p>
+</blockquote>
+<hr />
+<h2 id="artifact-mapping">Artifact Mapping</h2>
+<p>Physical package == logical context for all entity classes (no
+collapse map → no co-location). Services/repository/host are mapped by
+their <strong>primary write aggregate</strong>; their cross-context
+<em>reads</em> are handled in <a href="#seam-points--cross-context-artifacts">Seam Points</a>.</p>
+<h3 id="services-2-families">Services (2 families)</h3>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Current</th>
+<th>Primary write collection</th>
+<th>Collections <em>read</em> (span)</th>
+<th>Assigned context</th>
+<th>Conflicts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DpGuidanceEntityParentService</code> (impl
+<code>sproc_Portfolio_Lead_Screen_Dataload</code>,
+resolution=<strong>reference</strong>)</td>
+<td><code>Services/</code></td>
+<td><code>dpGuidanceEntityParent</code> (+ audit
+<code>procedure_execution_time_capture</code>)</td>
+<td><strong>25</strong> collections across <strong>all 5
+contexts</strong></td>
+<td><strong>Revenue Guidance (Project-level)</strong> (owns
+<code>dpGuidanceEntityParent</code>)</td>
+<td>⚠️ Wide cross-context <strong>reader</strong> — see Seam 1</td>
+</tr>
+<tr>
+<td><code>DpGuidanceProjectRevenueGuidanceDriveService</code> (impl
+<code>sproc_Guidance_UpdateRevenueInRevenueDrive</code>,
+resolution=<strong>write</strong>)</td>
+<td><code>Services/</code></td>
+<td><code>dp_guidance_project_revenue_guidance_drive</code></td>
+<td><strong>13</strong> collections across <strong>4
+contexts</strong></td>
+<td><strong>Revenue Guidance (Project-level)</strong> (owns the
+revenue-drive aggregate)</td>
+<td>⚠️ Cross-context <strong>reader</strong> — see Seam 2</td>
+</tr>
+</tbody>
+</table>
+<p>Both services&#39; <em>primary aggregates live in the same context</em>
+(Project-level), so from a <strong>write</strong> standpoint they
+co-locate cleanly and do not induce a write-side seam between each
+other.</p>
+<h3 id="repository--host--shared--shared-kernel">Repository / host /
+shared (→ Shared kernel)</h3>
+<table>
+<thead>
+<tr>
+<th>Artifact</th>
+<th>Current</th>
+<th>Assigned</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IProcedureRepository</code> /
+<code>ProcedureRepository</code></td>
+<td><code>Data/</code></td>
+<td><strong>Shared</strong></td>
+<td>Generic collection-name-parameterized repo; used by both services
+&amp; all contexts. Not per-context.</td>
+</tr>
+<tr>
+<td><code>LegacyProcedureEnvelope</code>,
+<code>LegacyProcedureOutput</code></td>
+<td><code>Entities/</code></td>
+<td><strong>Shared</strong></td>
+<td>Generic HTTP legacy-proc envelope; context-agnostic.</td>
+</tr>
+<tr>
+<td><code>ILtiMidtreeProcedures</code> /
+<code>LtiMidtreeProcedures</code></td>
+<td><code>Services/</code></td>
+<td><strong>Shared</strong></td>
+<td>Facade/dispatch over both families; spans contexts by design.</td>
+</tr>
+<tr>
+<td><code>IProcedureParityService</code> /
+<code>ProcedureParityService</code></td>
+<td><code>Services/</code></td>
+<td><strong>Shared</strong></td>
+<td>Parity harness; context-agnostic.</td>
+</tr>
+<tr>
+<td><code>RelmigDocumentModel</code> static +
+<code>Bson*Attribute</code> shims</td>
+<td><code>Entities/</code></td>
+<td><strong>Shared</strong></td>
+<td>Attribute/util shims referenced by every model.</td>
+</tr>
+<tr>
+<td><code>Program.cs</code> (minimal-API host, DI, <code>MapPost</code>
+routes)</td>
+<td><code>Api/</code></td>
+<td><strong>Shared</strong></td>
+<td>Composition root wires all contexts. No MVC controllers exist —
+routing is minimal-API <code>MapPost</code> per
+<code>route-manifest.json</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="entity-classes-33--context-physical--logical">Entity classes
+(33) → context (physical == logical)</h3>
+<table>
+<thead>
+<tr>
+<th>Context</th>
+<th>Entity classes (33 total)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Revenue Guidance (Account-level)</strong> (10)</td>
+<td><code>AdjustmentMaster</code>, <code>DpActuals</code>,
+<code>DpGuidanceAccountAdjustmentsChild</code>,
+<code>DpGuidanceAccountAdjustmentsParent</code>,
+<code>DpGuidanceFinalcontractedrevenueChild</code>,
+<code>DpGuidanceFinalcontractedrevenueParent</code>,
+<code>DpGuidanceFinalhighprobChild</code>,
+<code>DpGuidanceFinalhighprobParent</code>,
+<code>DpGuidanceOpportunityChildDrive</code>,
+<code>DpGuidanceOpportunityParentDrive</code></td>
+</tr>
+<tr>
+<td><strong>Revenue Guidance (Project-level)</strong> (8)</td>
+<td><code>DpGuidanceBilledhour</code>¹,
+<code>DpGuidanceEntityParent</code>,
+<code>DpGuidanceMilestoneRevenue</code>,
+<code>DpGuidanceProjectAdjustmentsChild</code>,
+<code>DpGuidanceProjectAdjustmentsParent</code>,
+<code>DpGuidanceProjectRevenueGuidanceDrive</code>,
+<code>DpGuidancePrrrevenue</code>, <code>MonthsOfCycle</code></td>
+</tr>
+<tr>
+<td><strong>Revenue Reporting</strong> (6)</td>
+<td><code>AccountSignOffContractRevenueStatus</code>,
+<code>DpAppCurrentreportingperioddetails</code>,
+<code>GuidancePlCboDisplayDetails</code>,
+<code>GuidanceTeamMembers</code>, <code>SbuMaster</code>,
+*(Procedure_Execution_Time_Capture → deployed audit collection
+<code>procedure_execution_time_capture</code>)*²</td>
+</tr>
+<tr>
+<td><strong>Guidance Workflow</strong> (6)</td>
+<td><code>DpGuidanceAccountSubmitStatus</code>,
+<code>DpGuidanceComments</code>, <code>DpGuidanceEntityChild</code>,
+<code>DpGuidanceMasterAccess</code>, <code>DpGuidanceRoleMaster</code>,
+<code>DpGuidanceSbuPlCommitUserDetail</code>¹</td>
+</tr>
+<tr>
+<td><strong>Guidance Estimation</strong> (4)</td>
+<td><code>DpGuidanceProjectDefaultEstimateDrive</code>,
+<code>DpGuidanceProjectModifiedEstimateDrive</code>,
+<code>DpGuidanceSettings</code>, <code>ModifiedStdOnoffData</code></td>
+</tr>
+</tbody>
+</table>
+<p>¹ <strong>RM singular/plural normalization</strong> — the modernized
+class name singularizes the source table:
+<code>DpGuidanceBilledhour</code> ↔︎
+<code>DP_Guidance_BilledHours</code>;
+<code>DpGuidanceSbuPlCommitUserDetail</code> ↔︎
+<code>DP_Guidance_SBU_PL_Commit_User_Details</code>. These are the same
+entities, not orphans.</p>
+<p>² <code>Procedure_Execution_Time_Capture</code> is a Domainify entity
+in Revenue Reporting; in code it exists only as the <strong>deployed
+audit collection</strong> <code>procedure_execution_time_capture</code>
+written by both services (no standalone entity class). Placed logically
+in Revenue Reporting; physically it is a Shared audit concern (see
+Risks).</p>
+<h3 id="tests-7-files--mirror-owning-services-context-under-tests">Tests
+(7 files → mirror owning service&#39;s context, under
+<code>Tests/</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Test file</th>
+<th>Suite</th>
+<th>Tests service</th>
+<th>Target context folder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DpGuidanceEntityParentParityTests.cs</code></td>
+<td>Parity</td>
+<td>EntityParent</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td><code>DpGuidanceProjectRevenueGuidanceDriveParityTests.cs</code></td>
+<td>Parity</td>
+<td>RevenueDrive</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td><code>DpGuidanceEntityParentServiceTests.cs</code></td>
+<td>Unit</td>
+<td>EntityParent</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td><code>DpGuidanceProjectRevenueGuidanceDriveServiceTests.cs</code></td>
+<td>Unit</td>
+<td>RevenueDrive</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td><code>DpGuidanceEntityParentIntegrationTests.cs</code></td>
+<td>Integration</td>
+<td>EntityParent</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td><code>DpGuidanceProjectRevenueGuidanceDriveIntegrationTests.cs</code></td>
+<td>Integration</td>
+<td>RevenueDrive</td>
+<td><code>Tests/RevenueGuidanceProject/</code></td>
+</tr>
+<tr>
+<td>Test infrastructure (<code>MongoIntegrationFixture</code>,
+<code>ParityApiFixture</code>, <code>ParityTestBase</code>)</td>
+<td>all</td>
+<td>shared</td>
+<td><code>Tests/Shared/</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Note:</strong> all 7 tests target the two Project-level
+services, so under a strict domain split they all land in
+<strong>one</strong> context&#39;s test folder. This is another signal that
+the code-level footprint is concentrated in a single context, not spread
+across five.</p>
+</blockquote>
+<hr />
+<h2 id="seam-points--cross-context-artifacts">Seam Points &amp;
+Cross-Context Artifacts</h2>
+<p>A genuine seam = a service that <strong>writes separate top-level
+collections owned by different contexts</strong>. With the flattened
+(all-top-level, zero-embedding) model, seam detection uses the write
+footprint from <code>family-map.json</code> <code>sp_index</code>.</p>
+<p><strong>Both in-scope procedures write only their own aggregate + the
+shared audit collection.</strong> <code>sp_index</code> records
+<code>write_collections: []</code> for both (the wide lists in
+<code>collections_touched</code> are <strong>reads</strong>, not
+writes). Therefore:</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Artifact</th>
+<th>Contexts spanned (by READ)</th>
+<th>Genuine write-seam?</th>
+<th>Resolution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>DpGuidanceEntityParentService</code></td>
+<td>reads 25 collections across all 5 contexts; writes
+<code>dpGuidanceEntityParent</code> + audit only</td>
+<td><strong>No</strong> — single-aggregate writer</td>
+<td>Keep whole. Model the cross-context <strong>reads</strong> behind
+read-only <strong>anti-corruption ports</strong> (one query interface
+per foreign context: <code>IWorkflowReadPort</code>,
+<code>IEstimationReadPort</code>, <code>IReportingReadPort</code>,
+<code>IAccountRevenueReadPort</code>). Do <strong>not</strong> split the
+write.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>DpGuidanceProjectRevenueGuidanceDriveService</code></td>
+<td>reads 13 collections across 4 contexts; writes
+<code>dp_guidance_project_revenue_guidance_drive</code> only</td>
+<td><strong>No</strong> — single-aggregate writer</td>
+<td>Same: expose the foreign-context reads as ACL read ports; keep the
+write path intact for parity.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Zero genuine (separate-collection) write-seams.</strong> The
+two services are <strong>broad cross-context <em>readers</em></strong>
+(classic dataload/aggregation procedures) but <strong>single-aggregate
+<em>writers</em></strong>. Splitting either write path would gain
+nothing and risk parity. The reads are best handled with thin
+<strong>read-only query ports</strong> (anti-corruption layer) so the
+owning service stays whole while the cross-context coupling becomes
+explicit and testable.</p>
+<hr />
+<h2 id="new-project-layout">New Project Layout</h2>
+<pre><code>dotnet_domainified/                          # NEW peer project; dotnet/ untouched
+├── LtiMidtree.Domainified.sln
+├── src/
+│   └── LtiMidtree.Domainified.Api/
+│       ├── LtiMidtree.Domainified.Api.csproj   # same deps as dotnet/ (MongoDB.Driver, net8.0)
+│       ├── Program.cs                           # composition root, MapPost routes
+│       ├── Shared/                              # shared kernel (used by all contexts)
+│       │   ├── Data/IProcedureRepository.cs
+│       │   ├── Data/ProcedureRepository.cs
+│       │   ├── Entities/LegacyProcedureEnvelope.cs
+│       │   ├── Entities/RelmigDocumentModel.cs  # attribute shims + static helpers
+│       │   ├── Services/LtiMidtreeProcedures.cs
+│       │   └── Services/ProcedureParityService.cs
+│       ├── RevenueGuidanceProject/              # &lt;-- the ONE context with live code
+│       │   ├── Models/        (8 entity classes)
+│       │   ├── Services/DpGuidanceEntityParentService.cs (+ interface)
+│       │   ├── Services/DpGuidanceProjectRevenueGuidanceDriveService.cs (+ interface)
+│       │   └── Ports/         (IWorkflowReadPort, IEstimationReadPort, IReportingReadPort, IAccountRevenueReadPort)
+│       ├── RevenueGuidanceAccount/
+│       │   └── Models/        (10 entity classes)      # entity-only (no service yet)
+│       ├── GuidanceWorkflow/
+│       │   └── Models/        (6 entity classes)       # entity-only
+│       ├── GuidanceEstimation/
+│       │   └── Models/        (4 entity classes)       # entity-only
+│       └── RevenueReporting/
+│           └── Models/        (5 entity classes)       # entity-only (grade-D catch-all)
+└── tests/
+    ├── Shared/                (MongoIntegrationFixture, ParityApiFixture, ParityTestBase)
+    └── RevenueGuidanceProject/ (all 7 test files — both families live here)</code></pre>
+<p><code>dotnet/</code> (<code>LtiMidtree.sln</code>) remains the
+untouched reference baseline for the Chain 6 equivalence comparison.</p>
+<hr />
+<h2 id="build--migration-order-lowest-complexity-first">Build /
+Migration Order (lowest complexity first)</h2>
+<p>Ordered by Domainify <code>complexity</code>, but note only
+<strong>RevenueGuidanceProject</strong> has service code to move; the
+other four are entity-class copies only.</p>
+<ol type="1">
+<li><strong>Scaffold</strong> <code>dotnet_domainified/</code> — copy
+<code>LtiMidtree.Api.csproj</code> deps verbatim (MongoDB.Driver,
+net8.0), new sln, empty <code>Program.cs</code>.</li>
+<li><strong>Shared kernel</strong> — copy repository, envelope,
+<code>RelmigDocumentModel</code> shims,
+<code>LtiMidtreeProcedures</code>, <code>ProcedureParityService</code>;
+adjust namespaces.</li>
+<li><strong>Guidance Estimation</strong> (grade A, complexity
+<strong>low</strong>) — copy 4 entity classes →
+<code>GuidanceEstimation/Models/</code>.</li>
+<li><strong>Revenue Reporting</strong> (grade D, complexity
+<strong>low</strong>, catch-all) — copy 5 entity classes →
+<code>RevenueReporting/Models/</code>. Keep the audit-collection concern
+in Shared.</li>
+<li><strong>Guidance Workflow</strong> (grade A, complexity medium) —
+copy 6 entity classes → <code>GuidanceWorkflow/Models/</code>.</li>
+<li><strong>Revenue Guidance (Account-level)</strong> (grade C, medium)
+— copy 10 entity classes →
+<code>RevenueGuidanceAccount/Models/</code>.</li>
+<li><strong>Revenue Guidance (Project-level)</strong> (grade C, medium —
+<strong>the heavy step</strong>) — copy 8 entity classes + <strong>both
+services</strong> + their interfaces; introduce the four read-only ACL
+ports for the cross-context reads (Seams 1 &amp; 2); copy all 7 test
+files → <code>Tests/RevenueGuidanceProject/</code>.</li>
+<li><strong>Wire DI / routing</strong> in <code>Program.cs</code> —
+register both services, repo, procedures facade, parity service, and
+<code>MapPost</code> the two <code>route-manifest.json</code>
+routes.</li>
+<li><strong>Verify build</strong> — <code>dotnet build</code> + all 3
+test suites green; then Chain 6 runs the equivalence comparison against
+<code>dotnet/</code>.</li>
+</ol>
+<hr />
+<h2 id="honest-scope-recommendation">Honest Scope Recommendation</h2>
+<p><strong>This is a 2-procedure preview MU. A full mechanical 5-way
+service split is over-engineering and is NOT recommended.</strong>
+Evidence:</p>
+<ul>
+<li><strong>2 service families, both owned by ONE context</strong>
+(Revenue Guidance Project-level). The other 4 contexts have <strong>no
+service, no repository, no controller, and no test</strong> — they are
+<strong>entity-only</strong> from a code-restructure standpoint.</li>
+<li><strong>0 genuine write-seams.</strong> Both procedures are
+single-aggregate writers; the breadth is all read-side. No context
+boundary forces a code split.</li>
+<li><strong>Grade-D catch-all</strong> (Revenue Reporting, cohesion 0.0)
+and the <strong>inference- bounded</strong> structural pass (0 physical
+FK, procedures-only stub) mean 3 of the 5 contexts are logical
+inferences, not code-bearing units.</li>
+<li><strong>All 7 tests</strong> already sit in one context.</li>
+</ul>
+<p><strong>Recommended pragmatic scope:</strong></p>
+<ol type="1">
+<li><strong>One code-bearing context</strong> —
+<code>RevenueGuidanceProject</code> — receives both services, their 8
+owned entities, and all 7 tests. This is the only folder that holds
+behavior.</li>
+<li><strong>Four entity-only context folders</strong>
+(<code>RevenueGuidanceAccount</code>, <code>GuidanceWorkflow</code>,
+<code>GuidanceEstimation</code>, <code>RevenueReporting</code>) hold
+their assigned model classes so the <strong>domain vocabulary is
+expressed in the package structure</strong> and future procedures land
+in the right home — but no service scaffolding is fabricated for
+them.</li>
+<li><strong>Shared kernel</strong> for the genuinely cross-cutting
+repo/envelope/parity/host.</li>
+<li><strong>ACL read ports</strong> (not service splits) for the two
+services&#39; cross-context reads, so coupling is explicit without breaking
+the single-aggregate writes.</li>
+</ol>
+<p>This keeps the DDD structure honest: the 5 folders preserve
+Domainify&#39;s recommended vocabulary, while the code physically lives
+where the behavior is (one context), and no empty &quot;service&quot; shells are
+created to pad a 5-way split the 2 procedures don&#39;t support. If/when
+more procedures from the other contexts are modernized in a later
+engagement, they slot into the pre-created folders.</p>
+<hr />
+<h2 id="risks--considerations">Risks &amp; Considerations</h2>
+<ul>
+<li><strong>Inference-bounded boundaries.</strong> Contexts derive from
+a procedures-only stub schema (0 physical FK). Boundaries are Domainify
+inferences; validate against SME intent before committing to five
+permanent packages.</li>
+<li><strong>Grade-D catch-all.</strong> <code>Revenue Reporting</code>
+(cohesion 0.0) is a leftover bucket; its 5+ tables may not form a real
+aggregate. Do not build behavior around it yet.</li>
+<li><strong>&quot;Revenue Guidance&quot; name collision.</strong> Two Domainify
+contexts share the name; this plan disambiguates by aggregate grain
+(Account-level / Project-level). Any downstream artifact must use the
+disambiguated names, never the bare label.</li>
+<li><strong>Shared cross-cutting services resist per-context
+placement.</strong> <code>LtiMidtreeProcedures</code> (dispatch facade),
+<code>ProcedureParityService</code>, and the generic
+<code>IProcedureRepository</code> are context-agnostic by construction —
+forcing them into a context would be wrong; they belong in the Shared
+kernel.</li>
+<li><strong>Audit collection.</strong>
+<code>procedure_execution_time_capture</code> is written by both
+services but is logically a Reporting entity — modeled as a Shared audit
+concern to avoid a false cross-context write-seam.</li>
+<li><strong>Cross-context reads become ports, not splits.</strong> The 4
+ACL read ports add indirection; if the goal is only structural clarity
+for a preview, they may be deferred (the services can keep reading via
+the shared repo) — call this out at Gate 5.</li>
+<li><strong>Empty-folder smell.</strong> Four entity-only folders will
+contain models but no services; ensure the team understands these are
+intentional future homes, not incomplete work.</li>
+<li><strong>Test concentration.</strong> All 7 tests land in one context
+folder; the mirrored test tree for the other four contexts will be
+empty. Expected for a 2-proc MU.</li>
+<li><strong>No collapse map.</strong> Placement used table-only
+fallback; if a later run produces <code>deployed-model-map.json</code>,
+re-check for embeddings before Chain 6 execution.</li>
+</ul>
+<hr />
+<h2 id="review-gate">Review Gate</h2>
+<p>This plan is <strong>plan-only</strong>. No files were moved,
+renamed, or created in <code>dotnet/</code>. Chain 6
+(<code>domain-restructure-execute</code>) performs the actual
+restructuring <strong>after human approval at Gate 5</strong>. Do not
+self-approve Gate 5.</p>
+</body>
+</html>

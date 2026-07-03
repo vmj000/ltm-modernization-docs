@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LTI Midtree — Guidance — Modernization Flow</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #e6e6f0;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  h1 { font-size: 26px; font-weight: 700; color: #fff; }
+  .subtitle { color: #9aa4c7; margin-top: 6px; font-size: 14px; }
+  .scope-pill {
+    display: inline-block; margin-top: 10px; padding: 4px 12px;
+    background: rgba(255,165,0,0.15); border: 1px solid #ffae42;
+    color: #ffcf8a; border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .layout { display: flex; gap: 24px; margin-top: 20px; align-items: flex-start; }
+  .diagram { flex: 1; min-width: 0; background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 12px; }
+  .sidebar {
+    width: 380px; flex-shrink: 0; position: sticky; top: 24px;
+    background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 20px;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  .node-rect { cursor: pointer; transition: opacity .3s, filter .3s; }
+  .node-dim { opacity: 0.28; }
+  .node-active { filter: drop-shadow(0 0 8px rgba(120,180,255,0.7)); }
+  .arrow-dim { opacity: 0.15; }
+  .arrow-active { opacity: 1; }
+  .node-planned rect { fill-opacity: 0.12 !important; }
+  .node-deferred rect { stroke-dasharray: 6 4; stroke: #ffae42; }
+  .node-planned rect { stroke-dasharray: 6 4; }
+  /* Clickable SVG boxes (nodeLinks wireup, when used). */
+  svg a { cursor: pointer; outline: none; }
+  svg a:hover .node-rect { stroke-width: 3.5; }
+  svg a:focus-visible .node-rect { stroke: #93c5fd; stroke-width: 3.5; }
+
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label { font-size: 12px; color: #9aa4c7; display: flex; justify-content: space-between; margin-bottom: 6px; }
+  .progress-bar { height: 6px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg,#7b5cff,#4aa3ff); transition: width .4s; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  button {
+    background: rgba(255,255,255,0.08); color: #e6e6f0; border: 1px solid rgba(255,255,255,0.14);
+    padding: 7px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; transition: background .2s;
+  }
+  button:hover { background: rgba(255,255,255,0.16); }
+  button.primary { background: linear-gradient(90deg,#7b5cff,#4aa3ff); border: none; color: #fff; font-weight: 600; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+  .badge.ai { background:#5b3ed6; color:#fff; }
+  .badge.analysis { background:#e07b00; color:#fff; }
+  .badge.tracer { background:#c0392b; color:#fff; }
+  .badge.sherlock { background:#1f9d55; color:#fff; }
+  .badge.rm { background:#11888f; color:#fff; }
+  .badge.domainify { background:#7b3fa0; color:#fff; }
+  .badge.decision { background:#3949ab; color:#fff; }
+  .badge.migration { background:#7b3fa0; color:#fff; }
+  .badge.testing { background:#1f9d55; color:#fff; }
+  .badge.benchmark { background:#11888f; color:#fff; }
+  .badge.sonar { background:#2d6cdf; color:#fff; }
+  .badge.deliverable { background:#2d6cdf; color:#fff; }
+  .badge.success { background:#2e7d32; color:#fff; }
+  .badge.next { background:#5a6275; color:#fff; }
+
+  .desc-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  .desc-body { font-size: 13.5px; line-height: 1.6; color: #c8cfe6; }
+  .desc-body code { background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+  .desc-body strong { color: #fff; }
+  .desc-body a { color: #6fb3ff; }
+  /* Per-step link(s) to the published artifact(s) for that stage (optional
+     `link` field on a steps[] object — one object or an array). Rendered below
+     the description panel, one link per line. Each link may carry an optional
+     `note` (e.g. a copy-paste path) shown beneath it. */
+  .desc-link { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .desc-link-item { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .desc-link a { color: #6fb3ff; font-size: 13px; font-weight: 600; text-decoration: none; }
+  .desc-link a:hover { text-decoration: underline; }
+  .desc-link-note { font-size: 11.5px; color: #9aa4c7; }
+  .desc-link-note code { background: rgba(255,255,255,0.1); padding: 1px 5px; border-radius: 4px; font-size: 11.5px; color: #e6e6f0; }
+  .kbd-hint { margin-top: 16px; font-size: 11.5px; color: #7e88a8; }
+  .stats-banner {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 10px; margin-top: 18px;
+  }
+  .stat { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 10px 12px; }
+  .stat .v { font-size: 20px; font-weight: 700; color: #fff; }
+  .stat .l { font-size: 11px; color: #9aa4c7; margin-top: 2px; }
+  .refs { margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; }
+  .refs h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: #9aa4c7; margin-bottom: 8px; }
+  .refs a { display: block; color: #6fb3ff; font-size: 12.5px; text-decoration: none; margin-bottom: 5px; word-break: break-all; }
+  .refs a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+  <h1>LTI Midtree — Guidance — Modernization Flow</h1>
+  <p class="subtitle">SQL Server T-SQL (2-procedure preview) → C# / .NET 8 + MongoDB</p>
+  
+
+  <div class="layout">
+    <div class="diagram">
+      <!-- Engagement-specific SVG: defs + swimlanes + nodes (each <g id="node-..." class="node-rect">)
+           + arrows (each id="arr-..."). Node/arrow id lists are auto-derived by the
+           engine below from the id prefixes "node-" / "arr-", so you only edit the SVG
+           and the steps[] array. -->
+      <svg viewBox="0 0 1100 1038" role="img" aria-label="LTI Midtree — Guidance pipeline" data-flow-milestone="delivered">
+        <defs>
+          <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+            <path d="M0,0 L7,3 L0,6 Z" fill="#6fb3ff"/>
+          </marker>
+        </defs>
+        <rect x="40" y="80" width="460" height="878" rx="14" fill="#e07b00" fill-opacity="0.05" stroke="#e07b00" stroke-opacity="0.30" stroke-width="1.5"/>
+        <text x="270" y="66" text-anchor="middle" fill="#9aa4c7" font-size="13" font-weight="700" letter-spacing="0.5">ANALYSIS &mdash; AMP TOOLS (EXECUTED)</text>
+        <g>
+        <rect x="600" y="80" width="460" height="878" rx="14" fill="#3d6fd6" fill-opacity="0.05" stroke="#3d6fd6" stroke-opacity="0.30" stroke-width="1.5"/>
+        <text x="830" y="66" text-anchor="middle" fill="#9aa4c7" font-size="13" font-weight="700" letter-spacing="0.5">TRANSFORMATION &amp; delivery</text>
+        </g>
+        <line id="arr-1" x1="270" y1="164" x2="270" y2="220" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-2" x1="270" y1="274" x2="270" y2="330" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-3" x1="270" y1="384" x2="270" y2="440" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-4" x1="270" y1="494" x2="270" y2="550" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-5" x1="270" y1="604" x2="270" y2="660" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-6" x1="270" y1="714" x2="270" y2="770" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-7" x1="270" y1="824" x2="270" y2="880" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-8" x1="462" y1="908" x2="636" y2="138" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-9" x1="830" y1="164" x2="830" y2="220" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-10" x1="830" y1="274" x2="830" y2="330" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-11" x1="830" y1="384" x2="830" y2="440" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-12" x1="830" y1="494" x2="830" y2="550" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-13" x1="830" y1="604" x2="830" y2="660" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <line id="arr-14" x1="830" y1="714" x2="830" y2="770" stroke="#6fb3ff" stroke-width="2.5" marker-end="url(#ah)"/>
+        <g id="node-source-prep" class="node-rect">
+          <rect x="80" y="112" width="380" height="52" rx="11" fill="#e07b00" fill-opacity="0.22" stroke="#e07b00" stroke-width="2"/>
+          <text x="270" y="134" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Source prep</text>
+          <text x="270" y="152" text-anchor="middle" fill="#c8cfe6" font-size="10">source-normalize · collapse-db-topology</text>
+        </g>
+        <g id="node-deploy" class="node-rect">
+          <rect x="80" y="222" width="380" height="52" rx="11" fill="#e07b00" fill-opacity="0.22" stroke="#e07b00" stroke-width="2"/>
+          <text x="270" y="244" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">docker-db-deploy</text>
+          <text x="270" y="262" text-anchor="middle" fill="#c8cfe6" font-size="10">Live schema deployed</text>
+        </g>
+        <g id="node-fk-discovery" class="node-rect">
+          <rect x="80" y="332" width="380" height="52" rx="11" fill="#e07b00" fill-opacity="0.22" stroke="#e07b00" stroke-width="2"/>
+          <text x="270" y="354" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">fk-discovery</text>
+          <text x="270" y="372" text-anchor="middle" fill="#c8cfe6" font-size="10">FK discovery</text>
+        </g>
+        <g id="node-tracer" class="node-rect">
+          <rect x="80" y="442" width="380" height="52" rx="11" fill="#c0392b" fill-opacity="0.22" stroke="#c0392b" stroke-width="2"/>
+          <text x="270" y="464" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">db-state-test-suite</text>
+          <text x="270" y="482" text-anchor="middle" fill="#c8cfe6" font-size="10">99.7% coverage</text>
+        </g>
+        <g id="node-spda" class="node-rect">
+          <rect x="80" y="552" width="380" height="52" rx="11" fill="#e07b00" fill-opacity="0.22" stroke="#e07b00" stroke-width="2"/>
+          <text x="270" y="574" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">App Analysis</text>
+          <text x="270" y="592" text-anchor="middle" fill="#c8cfe6" font-size="10">Unified dependency graph</text>
+        </g>
+        <g id="node-sherlock" class="node-rect">
+          <rect x="80" y="662" width="380" height="52" rx="11" fill="#1f9d55" fill-opacity="0.22" stroke="#1f9d55" stroke-width="2"/>
+          <text x="270" y="684" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Sherlock</text>
+          <text x="270" y="702" text-anchor="middle" fill="#c8cfe6" font-size="10">.relmig document model</text>
+        </g>
+        <g id="node-relmig" class="node-rect">
+          <rect x="80" y="772" width="380" height="52" rx="11" fill="#11888f" fill-opacity="0.22" stroke="#11888f" stroke-width="2"/>
+          <text x="270" y="794" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">relmig-sync</text>
+          <text x="270" y="812" text-anchor="middle" fill="#c8cfe6" font-size="10">MongoDB snapshot sync</text>
+        </g>
+        <g id="node-domainify" class="node-rect">
+          <rect x="80" y="882" width="380" height="52" rx="11" fill="#7b3fa0" fill-opacity="0.22" stroke="#7b3fa0" stroke-width="2"/>
+          <text x="270" y="904" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Domainify</text>
+          <text x="270" y="922" text-anchor="middle" fill="#c8cfe6" font-size="10">Bounded-context decomposition</text>
+        </g>
+        <g id="node-golden" class="node-rect">
+          <rect x="640" y="112" width="380" height="52" rx="11" fill="#3d6fd6" fill-opacity="0.22" stroke="#3d6fd6" stroke-width="2"/>
+          <text x="830" y="134" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">golden-to-parity-tests</text>
+          <text x="830" y="152" text-anchor="middle" fill="#c8cfe6" font-size="10">golden-to-parity-tests</text>
+        </g>
+        <g id="node-transform" class="node-rect">
+          <rect x="640" y="222" width="380" height="52" rx="11" fill="#3d6fd6" fill-opacity="0.22" stroke="#3d6fd6" stroke-width="2"/>
+          <text x="830" y="244" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Agentic translation</text>
+          <text x="830" y="262" text-anchor="middle" fill="#c8cfe6" font-size="10">tsql-to-csharp-agentic</text>
+        </g>
+        <g id="node-unit-tests" class="node-rect">
+          <rect x="640" y="332" width="380" height="52" rx="11" fill="#1f9d55" fill-opacity="0.22" stroke="#1f9d55" stroke-width="2"/>
+          <text x="830" y="354" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Unit tests</text>
+          <text x="830" y="372" text-anchor="middle" fill="#c8cfe6" font-size="10">state-tracer-results-to-unit-tests</text>
+        </g>
+        <g id="node-integration-tests" class="node-rect">
+          <rect x="640" y="442" width="380" height="52" rx="11" fill="#1f9d55" fill-opacity="0.22" stroke="#1f9d55" stroke-width="2"/>
+          <text x="830" y="464" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Integration tests</text>
+          <text x="830" y="482" text-anchor="middle" fill="#c8cfe6" font-size="10">state-tracer-results-to-integration-tests</text>
+        </g>
+        <g id="node-sonar" class="node-rect">
+          <rect x="640" y="552" width="380" height="52" rx="11" fill="#2d6cdf" fill-opacity="0.22" stroke="#2d6cdf" stroke-width="2"/>
+          <text x="830" y="574" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">SonarQube gate</text>
+          <text x="830" y="592" text-anchor="middle" fill="#c8cfe6" font-size="10">sonarqube-quality-gate</text>
+        </g>
+        <g id="node-restructure-plan" class="node-rect">
+          <rect x="640" y="662" width="380" height="52" rx="11" fill="#3949ab" fill-opacity="0.22" stroke="#3949ab" stroke-width="2"/>
+          <text x="830" y="684" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Domain restructure plan</text>
+          <text x="830" y="702" text-anchor="middle" fill="#c8cfe6" font-size="10">domain-restructure-plan</text>
+        </g>
+        <g id="node-restructure-exec" class="node-rect">
+          <rect x="640" y="772" width="380" height="52" rx="11" fill="#3949ab" fill-opacity="0.22" stroke="#3949ab" stroke-width="2"/>
+          <text x="830" y="794" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Domain restructure</text>
+          <text x="830" y="812" text-anchor="middle" fill="#c8cfe6" font-size="10">domain-restructure-execute</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="sidebar">
+      <div class="progress-wrap">
+        <div class="progress-label"><span id="stepLabel">Step 1 / 1</span><span id="phaseLabel"></span></div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <div class="controls">
+        <button onclick="reset()">Reset</button>
+        <button onclick="showComplete()">Complete</button>
+        <button onclick="prev()">Prev</button>
+        <button class="primary" onclick="next()">Next</button>
+      </div>
+      <div id="badge" class="badge ai">Agentic AI</div>
+      <div class="desc-title" id="descTitle"></div>
+      <div class="desc-body" id="descBody"></div>
+      <div class="desc-link" id="descLink"></div>
+
+      <div class="stats-banner" id="statsBanner">
+        <!-- per-step stats only; no engagement-wide fallback tiles -->
+      </div>
+
+      <div class="refs">
+        <h3>References</h3>
+        <a href="../modernization-summary.html" target="_blank" rel="noopener">Modernization summary</a>
+        <a href="../domainify/index.html" target="_blank" rel="noopener">Domainify dashboard</a>
+        <a href="../coverage/index.html" target="_blank" rel="noopener">Coverage portal</a>
+      </div>
+
+      <div class="kbd-hint">Use &larr; / &rarr; or Space to advance. Reset and Complete are available as buttons above.</div>
+    </div>
+  </div>
+
+<script>
+// steps[]: one object per pipeline step. badgeClass is one of the .badge.*
+// classes in the CSS. activeNodes/activeArrows reference SVG element ids.
+// Optional `link` points the step at its published artifact(s) — one object,
+// or an array of objects when a stage has several (e.g. a model file + a tool UI):
+//   link: { href: "../coverage/index.html", label: "Coverage report" }
+//   link: { href: "../document-model/X.relmig", label: "...", download: "X.relmig" }
+//   link: { href: "https://...", label: "Live demo", external: true }
+//   link: [ { href: "../document-model/X.relmig", label: "...", download: "X.relmig" },
+//           { href: "http://localhost:8278/", label: "Open the RM UI", external: true } ]
+// An optional `note` (HTML, e.g. a copy-paste path) renders beneath a link:
+//   link: { href: "http://localhost:8082/app-analysis/", label: "Open the SPDA UI",
+//           external: true, note: "Path to paste into the UI: <code>/app/source</code>" }
+// Omit `link` for stages with no standalone published asset.
+// Optional `stats`: per-step metric tiles shown in the sidebar banner —
+//   stats: [ { v: "49", l: "MongoDB collections" }, { v: "868", l: "documents synced" } ]
+// When omitted, the step falls back to the engagement-wide default banner.
+const steps = [
+  {
+    title: "AMP Orchestrator — Agentic AI",
+    badge: "Agentic AI", badgeClass: "ai", phase: "Overview",
+    description: "The AMP orchestrator drove <strong>LTI Midtree — Guidance</strong> through chained-workflow skills and native Tier C analysis tools.",
+    stats: [{ v: "2", l: "T-SQL procedures modernized" }, { v: "21/21", l: "tests green (parity + unit + integration)" }, { v: "86.8%", l: "line coverage" }, { v: "5", l: "bounded contexts" }],
+    activeNodes: [], activeArrows: []
+  },
+  {
+    title: "Source prep",
+    badge: "Analysis", badgeClass: "analysis", phase: "Analysis",
+    description: "<code>source-normalize</code> normalized the customer source drop; <code>collapse-db-topology</code> collapsed a <strong>3-database topology</strong> into a single database with <strong>3 schemas</strong> (<code>dbo</code>, <code>deliveryplatform_st3</code>, <code>dp_interface</code>), so the two in-scope stored procedures resolve against one faithful business-logic surface. Preview scope: <strong>2 procedures</strong>.",
+    stats: [{ v: "3→1", l: "databases → schemas" }, { v: "2", l: "procedures in scope" }],
+    activeNodes: ["node-source-prep"], activeArrows: []
+  },
+  {
+    title: "docker-db-deploy",
+    badge: "Analysis", badgeClass: "analysis", phase: "Analysis",
+    description: "<code>docker-db-deploy</code> stood up SQL Server in Docker and deployed the schema the two procedures touch. Because the customer shipped procedures only (no full DDL), the referenced tables were reconstructed as <strong>inferred stub tables</strong> — <strong>31 owned tables</strong> deployed plus 3 external stubs (34 base tables total), with both procedures compiling clean. Deployment self-check: <strong>10/10</strong>.",
+    stats: [{ v: "34", l: "inferred stub tables" }, { v: "2", l: "procedures deployed" }, { v: "10/10", l: "deploy self-check" }],
+    activeNodes: ["node-deploy"], activeArrows: ["arr-1"]
+  },
+  {
+    title: "fk-discovery",
+    badge: "Analysis", badgeClass: "analysis", phase: "Analysis",
+    description: "The inferred stub schema carried no foreign keys, so <code>fk-discovery</code> mined the procedure SQL and column naming to infer <strong>11 relationships</strong> across the stub tables — giving Sherlock and Domainify real edges to reason over instead of a flat table list.",
+    stats: [{ v: "11", l: "relationships inferred" }],
+    activeNodes: ["node-fk-discovery"], activeArrows: ["arr-2"]
+  },
+  {
+    title: "db-state-test-suite",
+    badge: "State Tracer", badgeClass: "tracer", phase: "Analysis",
+    description: "<code>db-state-test-suite</code> installed DML-logging triggers and ran <strong>6 scenarios</strong> against the two procedures, capturing before/after row images and result sets as <strong>golden files</strong> — the behavioral baseline the parity tests later assert against. T-SQL statement coverage of the two procedures reached <strong>99.7%</strong> (1020/1023 statements).",
+    link: { href: "../coverage/index.html", label: "Coverage portal" },
+    stats: [{ v: "99.7%", l: "T-SQL coverage" }, { v: "6", l: "trace scenarios" }, { v: "6", l: "golden files" }],
+    activeNodes: ["node-tracer"], activeArrows: ["arr-3"]
+  },
+  {
+    title: "App Analysis",
+    badge: "AMP Tool", badgeClass: "analysis", phase: "Analysis",
+    description: "<code>analyze-app</code> ran SPDA over the two procedures and built a unified <strong>dependency graph</strong> — <strong>192 nodes</strong> / <strong>120 relationships</strong> spanning procedures, tables, temp tables and individual query nodes. This is a database-only engagement (no application source), so JSCA was skipped. The graph is the primary dependency signal Domainify consumes.",
+    link: { href: "http://localhost:8082/app-analysis/", label: "Open the App Analysis (SPDA) UI", external: true, note: "Project path to paste into the UI: <code>/app/source</code>" },
+    stats: [{ v: "192", l: "graph nodes" }, { v: "120", l: "graph relationships" }],
+    activeNodes: ["node-spda"], activeArrows: ["arr-4"]
+  },
+  {
+    title: "Sherlock",
+    badge: "Sherlock", badgeClass: "sherlock", phase: "Analysis",
+    description: "<code>sherlock-relmig</code> (Bedrock Claude Opus) analyzed the <strong>34 tables</strong> and proposed the MongoDB <code>.relmig</code> document model — <strong>20 collections</strong> (18 kept 1:1 with source tables, 2 consolidated) grouped from 8 access clusters.",
+    link: { href: "http://localhost:8378/", label: "Open the Relational Migrator UI", external: true },
+    stats: [{ v: "20", l: "collections" }, { v: "34", l: "tables analyzed" }],
+    activeNodes: ["node-sherlock"], activeArrows: ["arr-5"]
+  },
+  {
+    title: "relmig-sync",
+    badge: "Relational Migrator", badgeClass: "rm", phase: "Analysis",
+    description: "<code>relmig-sync</code> ran a Relational Migrator snapshot into MongoDB from the seeded source — <strong>33 mapped tables</strong> produced <strong>32 populated collections</strong> (1 empty because its source table had 0 seed rows), <strong>90 documents</strong> total, with exact row-count parity. Proves the document model loads end-to-end.",
+    link: { href: "http://localhost:8378/", label: "Open the Relational Migrator UI", external: true },
+    stats: [{ v: "32", l: "collections populated" }, { v: "90", l: "documents synced" }],
+    activeNodes: ["node-relmig"], activeArrows: ["arr-6"]
+  },
+  {
+    title: "Domainify",
+    badge: "Domainify", badgeClass: "domainify", phase: "Analysis",
+    description: "<code>domainify</code> (Bedrock Claude Opus) decomposed the estate into <strong>5 bounded contexts</strong> — Revenue Guidance, Revenue Reporting, Guidance Workflow and Guidance Estimation — covering all <strong>34 entities</strong> (grades: 2×A, 2×C, 1×D) with 100% flow containment. This decomposition drives the Chain 5–6 domain restructure.",
+    link: { href: "../domainify/index.html", label: "Domainify dashboard" },
+    stats: [{ v: "5", l: "bounded contexts" }, { v: "34/34", l: "entities covered" }],
+    activeNodes: ["node-domainify"], activeArrows: ["arr-7"]
+  },
+  {
+    title: "golden-to-parity-tests",
+    badge: "Parity", badgeClass: "testing", phase: "Transform",
+    description: "<code>golden-to-parity-tests</code> opened Chain 3 by projecting the state-tracer golden files into a compilable C#/.NET 8 skeleton — entity classes, controller stubs, service and repository interfaces, and <strong>6 failing parity tests</strong> that assert the modern HTTP contract against the captured behavior. Service bodies start as explicit <code>NotImplementedException</code>.",
+    stats: [{ v: "6", l: "parity tests (red)" }, { v: ".NET 8", l: "target skeleton" }],
+    activeNodes: ["node-golden"], activeArrows: ["arr-8"]
+  },
+  {
+    title: "Agentic translation",
+    badge: "Transform", badgeClass: "migration", phase: "Transform",
+    description: "<code>tsql-to-csharp-agentic</code> read the two T-SQL procedures and the <code>.relmig</code> model and wrote real C# service + repository logic against <code>MongoDB.Driver</code>, replacing every <code>NotImplementedException</code> stub. TDD-first: the three suites (parity + unit + integration) are the contract. A deterministic re-capture / test-mechanism-repair pass resolved test-generation defects so all three suites drive to green together.",
+    stats: [{ v: "2", l: "procedures translated" }, { v: "0", l: "stubs remaining" }],
+    activeNodes: ["node-transform"], activeArrows: ["arr-9"]
+  },
+  {
+    title: "Unit tests",
+    badge: "Testing", badgeClass: "testing", phase: "Transform",
+    description: "<code>state-tracer-results-to-unit-tests</code> generated <strong>8 trace-grounded xUnit service tests</strong> from the scenario golden JSON, asserting service-layer behavior against captured data. They compile red against the interface stubs until the transform fills them in.",
+    stats: [{ v: "8", l: "unit tests" }],
+    activeNodes: ["node-unit-tests"], activeArrows: ["arr-10"]
+  },
+  {
+    title: "Integration tests",
+    badge: "Testing", badgeClass: "testing", phase: "Transform",
+    description: "<code>state-tracer-results-to-integration-tests</code> generated <strong>7 trace-grounded integration tests</strong> that seed traced <code>old_data</code> into a real MongoDB (Testcontainers), call the repository methods, and assert the resulting <code>new_data</code> — the data-layer half of the TDD contract.",
+    stats: [{ v: "7", l: "integration tests" }],
+    activeNodes: ["node-integration-tests"], activeArrows: ["arr-11"]
+  },
+  {
+    title: "SonarQube gate",
+    badge: "Quality", badgeClass: "sonar", phase: "Transform",
+    description: "<code>sonarqube-quality-gate</code> ran static analysis and drove the code to a <strong>PASS</strong> on the AMP Overall gate — <strong>86.8% line coverage</strong>, 0 bugs, 0 vulnerabilities, 0 code smells, 0% duplication — with all <strong>21/21 tests</strong> (6 parity + 8 unit + 7 integration) green.",
+    stats: [{ v: "PASS", l: "quality gate" }, { v: "86.8%", l: "line coverage" }, { v: "21/21", l: "tests green" }],
+    activeNodes: ["node-sonar"], activeArrows: ["arr-12"]
+  },
+  {
+    title: "Domain restructure plan",
+    badge: "Architecture", badgeClass: "decision", phase: "Transform",
+    description: "<code>domain-restructure-plan</code> produced a plan (Gate 5 approved) to reorganize the modernized code into Domainify's <strong>5 bounded contexts</strong> — 1 code-bearing context plus entity-only folders, a Shared kernel, and anti-corruption read ports — leaving the original <code>dotnet/</code> project untouched.",
+    stats: [{ v: "5", l: "target contexts" }],
+    activeNodes: ["node-restructure-plan"], activeArrows: ["arr-13"]
+  },
+  {
+    title: "Domain restructure",
+    badge: "Architecture", badgeClass: "decision", phase: "Transform",
+    description: "<code>domain-restructure-execute</code> built the domainified peer project <code>dotnet_domainified/</code> organized by the 5 bounded contexts (Modules grouped into Contexts, cross-context reads flowing through ACL read ports, 0 cross-context write violations). It builds clean on .NET 8 and passes the same <strong>21/21</strong> tests as the baseline — Gate 6 independently verified it <strong>EQUIVALENT</strong>. This is the closing handoff: the code the customer's team owns next ships organized by domain, ready to grow beyond the 2-procedure preview.",
+    link: { href: "../modernization-summary.html", label: "Modernization summary — Architecture Going Forward" },
+    stats: [{ v: "EQUIVALENT", l: "vs. baseline" }, { v: "5", l: "bounded contexts" }, { v: "0", l: "cross-context violations" }],
+    activeNodes: ["node-restructure-exec"], activeArrows: ["arr-14"]
+  },
+  {
+    title: "Full modernization pipeline — delivered",
+    badge: "Complete", badgeClass: "success", phase: "Overview",
+    description: "Full modernization pipeline — delivered.",
+    stats: [{ v: "2", l: "T-SQL procedures modernized" }, { v: "21/21", l: "tests green (parity + unit + integration)" }, { v: "86.8%", l: "line coverage" }, { v: "5", l: "bounded contexts" }],
+    showAll: true,
+    activeNodes: ["node-source-prep", "node-deploy", "node-fk-discovery", "node-tracer", "node-spda", "node-sherlock", "node-relmig", "node-domainify", "node-golden", "node-transform", "node-unit-tests", "node-integration-tests", "node-sonar", "node-restructure-plan", "node-restructure-exec"], activeArrows: []
+  }
+];
+
+// Auto-derive the full id lists from the SVG so there's no second list to keep
+// in sync (a recurring source of drift).
+const allNodeIds = Array.from(document.querySelectorAll('[id^="node-"]')).map(e => e.id);
+const allArrowIds = Array.from(document.querySelectorAll('[id^="arr-"]')).map(e => e.id);
+
+// The engagement-wide default stats banner is the fallback shown for any step
+// that doesn't define its own `stats`. Capture it once before render() can
+// overwrite it.
+const statsBanner = document.getElementById("statsBanner");
+const defaultStatsHtml = statsBanner ? statsBanner.innerHTML : "";
+function statTile(st) {
+  return `<div class="stat"><div class="v">${st.v}</div><div class="l">${st.l}</div></div>`;
+}
+
+let current = 0;
+// When true, render lights the WHOLE diagram (every node + arrow) regardless of
+// the current step's activeNodes — the "Complete" / overview view.
+let overview = false;
+
+// Every link in the flow opens in a new tab. This is a kiosk-style walkthrough;
+// following a link in-place would lose the reader's position in the steps. Applied
+// to the dynamically-rendered description body on each render() (per-step links are
+// emitted with target already) and once to the static references sidebar at init.
+function externalizeLinks(root) {
+  (root || document).querySelectorAll('a[href]').forEach(a => {
+    a.target = "_blank";
+    a.rel = "noopener";
+  });
+}
+
+function render() {
+  const s = steps[current];
+  document.getElementById("descTitle").textContent = s.title;
+  const descBody = document.getElementById("descBody");
+  descBody.innerHTML = s.description;
+  externalizeLinks(descBody);
+  if (statsBanner) {
+    statsBanner.innerHTML = (s.stats && s.stats.length)
+      ? s.stats.map(statTile).join("")
+      : defaultStatsHtml;
+  }
+  const linkEl = document.getElementById("descLink");
+  const links = s.link ? (Array.isArray(s.link) ? s.link : [s.link]) : [];
+  linkEl.innerHTML = links.filter(l => l && l.href).map(l => {
+    const dl = l.download ? ` download="${l.download}"` : "";
+    // Every link in the flow opens in a new tab (see externalizeLinks below).
+    const ext = ` target="_blank" rel="noopener"`;
+    const note = l.note ? `<div class="desc-link-note">${l.note}</div>` : "";
+    return `<div class="desc-link-item"><a href="${l.href}"${dl}${ext}>&#8599; ${l.label}</a>${note}</div>`;
+  }).join("");
+  const b = document.getElementById("badge");
+  b.className = "badge " + s.badgeClass; b.textContent = s.badge;
+  document.getElementById("stepLabel").textContent = `Step ${current+1} / ${steps.length}`;
+  document.getElementById("phaseLabel").textContent = s.phase || "";
+  document.getElementById("progressFill").style.width = ((current+1)/steps.length*100) + "%";
+
+  // `overview` (Complete button) or a step's own `showAll: true` undims the
+  // entire diagram; otherwise only the current step's nodes/arrows are lit.
+  const lightAll = overview || !!s.showAll;
+  const active = new Set(s.activeNodes || []);
+  allNodeIds.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.remove("node-active");
+    el.classList.toggle("node-dim", !lightAll && !active.has(id));
+    if (active.has(id)) el.classList.add("node-active");
+  });
+  const activeArr = new Set(s.activeArrows || []);
+  allArrowIds.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    el.classList.toggle("arrow-dim", !lightAll && !activeArr.has(id));
+    el.classList.toggle("arrow-active", lightAll || activeArr.has(id));
+  });
+}
+function next() { if (current < steps.length-1) { overview = false; current++; render(); } }
+function prev() { if (current > 0) { overview = false; current--; render(); } }
+function reset() { overview = false; current = 0; render(); }
+// "Complete" shows the fully-lit diagram: jump to an explicit `showAll` step if
+// the engagement defined one, otherwise light the whole diagram in place.
+function showComplete() {
+  const idx = steps.findIndex(st => st.showAll);
+  if (idx >= 0) { overview = false; current = idx; }
+  else { overview = true; current = steps.length - 1; }
+  render();
+}
+// Arrows + Space advance only (no single-letter shortcuts — they intercept
+// letters during text selection / copy-paste in the sidebar).
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+});
+// Clicking a node jumps to the step that first activates it.
+allNodeIds.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", () => {
+    const idx = steps.findIndex(st => (st.activeNodes || []).includes(id));
+    if (idx >= 0) { overview = false; current = idx; render(); }
+  });
+});
+render();
+// Static links outside the per-step description (the references sidebar, etc.)
+// also open in a new tab.
+externalizeLinks(document);
+</script>
+</body>
+</html>

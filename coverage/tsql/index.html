@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source-Side DB-State Coverage &mdash; TSQL</title>
+<style>
+  :root { --bg:#0d1117; --panel:#161b22; --border:#30363d; --fg:#e6edf3; --muted:#9da7b3; --ok:#3fb950; --warn:#d29922; --err:#f85149; --accent2:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; line-height:1.55; }
+  .wrap { max-width:1100px; margin:0 auto; padding:32px 24px 80px; }
+  a { color:var(--accent2); }
+  .back { display:inline-block; margin-bottom:22px; font-size:14px; }
+  h1 { font-size:28px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  h2 { font-size:20px; margin:34px 0 12px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+  .cards { display:flex; flex-wrap:wrap; gap:14px; margin:18px 0 8px; }
+  .stat { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 20px; min-width:150px; }
+  .stat .n { font-size:30px; font-weight:700; }
+  .stat .l { color:var(--muted); font-size:13px; }
+  table { border-collapse:collapse; width:100%; margin:14px 0; font-size:13.5px; }
+  th,td { border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top; }
+  th { background:var(--panel); position:sticky; top:0; }
+  tr:nth-child(even) td { background:#11161d; }
+  code { background:#11161d; border:1px solid var(--border); border-radius:4px; padding:1px 5px; font-size:12.5px; }
+  .pill { display:inline-block; border-radius:10px; padding:1px 9px; font-size:12px; font-weight:600; }
+  .s-ok { background:rgba(63,185,80,.16); color:var(--ok); }
+  .s-warn { background:rgba(210,153,34,.16); color:var(--warn); }
+  .s-err { background:rgba(248,81,73,.16); color:var(--err); }
+  .note { background:#1c2230; border:1px solid var(--border); border-left:4px solid var(--warn); border-radius:8px; padding:12px 16px; margin:18px 0; font-size:14px; }
+  footer { margin-top:44px; padding-top:16px; border-top:1px solid var(--border); color:var(--muted); font-size:13px; }
+  .gl { font-size:12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../../index.html">&larr; Back to engagement portal</a>
+<h1>Source-Side DB-State Coverage</h1>
+<p class="sub">Behavioral-equivalence baseline &middot; source TSQL schema &middot; captured by the native state tracer under auto-rollback</p>
+
+<div class="cards">
+  <div class="stat"><div class="n">6</div><div class="l">Procedures traced</div></div>
+  <div class="stat"><div class="n">1</div><div class="l">Packages covered</div></div>
+  <div class="stat"><div class="n">6</div><div class="l">Scenarios executed</div></div>
+  <div class="stat"><div class="n">0</div><div class="l">Trace failures</div></div>
+  <div class="stat"><div class="n">6 + 6</div><div class="l">DML-state + output goldens</div></div>
+</div>
+
+<p>Every callable routine in the source schema was exercised once under
+auto-rollback; the tracer captured both the procedure <strong>output</strong>
+(return value / OUT params / error) and the full <strong>DML side-effect</strong>
+trail (per-table INSERT/UPDATE with old &amp; new row images). Together these
+6 + 6 goldens are the <strong>functional-equivalence oracle</strong> for
+validating the future modernized APIs. Each scenario links to its raw output
+golden for drill-in; the matching DML-state golden lives alongside it under
+<code>../../../analysis/db-state-test-suite/output/dml-golden/</code>.</p>
+
+<div class="note">
+<strong>Status legend.</strong> A <span class="pill s-warn">non-SUCCESS</span>
+status (ERROR / PARTIAL / SKIPPED) is the routine's <em>real, deterministic</em>
+behavior for the mined inputs (e.g. insufficient funds, not-pending state) and is
+a captured golden, <strong>not</strong> a trace failure. <strong>Trace
+failures</strong> above counts only scenarios the tracer could not execute. Some
+SUCCESS write-path goldens include trigger-driven <code>AUDIT_LOGS</code> /
+<code>OUTBOX</code> rows, left intact by design.
+</div>
+
+<h2>Package: dbo (6 routines)</h2>
+<table>
+<tr><th>Scenario / procedure</th><th>Args</th><th>Output (status)</th><th>DML side effects (tables)</th><th>Golden</th></tr>
+<tr><td><code>sproc_Portfolio_Lead_Screen_Dataload</code></td><td>Userid=145179, Role=CBO</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>RESULT <code>MAIN_SUB_OBJECT</code>, DELETE/INSERT <code>Procedure_Execution_Time_Capture</code></td><td><a class="gl" href="goldens/portfoliolead_beta_cbo.json">json</a></td></tr>
+<tr><td><code>sproc_Portfolio_Lead_Screen_Dataload</code></td><td>Userid=145179, Role=CBO</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>RESULT <code>MAIN_SUB_OBJECT</code>, DELETE/INSERT <code>Procedure_Execution_Time_Capture</code></td><td><a class="gl" href="goldens/portfoliolead_cbo_happy.json">json</a></td></tr>
+<tr><td><code>sproc_Portfolio_Lead_Screen_Dataload</code></td><td>Userid=145179, Role=CentralTeam</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>RESULT <code>MAIN_SUB_OBJECT</code>, DELETE/INSERT <code>Procedure_Execution_Time_Capture</code></td><td><a class="gl" href="goldens/portfoliolead_centralteam.json">json</a></td></tr>
+<tr><td><code>sproc_Portfolio_Lead_Screen_Dataload</code></td><td>Userid=999999, Role=CBO</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>RESULT <code>MAIN_SUB_OBJECT</code>, DELETE/INSERT <code>Procedure_Execution_Time_Capture</code></td><td><a class="gl" href="goldens/portfoliolead_notfound.json">json</a></td></tr>
+<tr><td><code>sproc_Portfolio_Lead_Screen_Dataload</code></td><td>Userid=145180, Role=PL</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>RESULT <code>MAIN_SUB_OBJECT</code>, DELETE/INSERT <code>Procedure_Execution_Time_Capture</code></td><td><a class="gl" href="goldens/portfoliolead_pl.json">json</a></td></tr>
+<tr><td><code>sproc_Guidance_UpdateRevenueInRevenueDrive</code></td><td>(no args)</td><td><span class="pill s-ok">OK</span> &middot; &mdash;</td><td>DELETE/INSERT <code>DP_Guidance_Project_Revenue_Guidance_Drive</code>, RESULT <code>MAIN_SUB_OBJECT</code></td><td><a class="gl" href="goldens/updaterevenue_happy.json">json</a></td></tr>
+</table>
+
+<footer>
+Generated for the LTM (LTIMindtree) engagement (analysis-only). Source
+goldens: <code>analysis/db-state-test-suite/output/golden/</code> (output) and
+<code>.../dml-golden/</code> (DML state), 6 scenarios each. These become the
+parity oracle when the recommended transformation phase runs.
+</footer>
+</div>
+</body>
+</html>

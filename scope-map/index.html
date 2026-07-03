@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guidance Scope Map — Modernized vs. Remaining</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh; color: #e6e8eb; padding: 40px 20px;
+        }
+        .container { max-width: 1020px; margin: 0 auto; }
+        a.back { color: #8892b0; text-decoration: none; font-size: 0.9rem; }
+        a.back:hover { color: #fff; }
+        h1 { font-size: 1.9rem; margin: 12px 0 6px; }
+        .subtitle { color: #8892b0; margin-bottom: 24px; line-height: 1.5; }
+        h2 { font-size: 1.25rem; margin: 34px 0 14px; color: #80cbc4; }
+        p { color: #c2c8d0; line-height: 1.6; margin-bottom: 12px; }
+        code { background: rgba(255,255,255,0.06); padding: 1px 6px; border-radius: 4px; font-size: 0.85em; }
+
+        /* ---- legend (static color key) ---- */
+        .legend {
+            display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+            margin-bottom: 26px; font-size: 0.82rem; color: #8892b0;
+        }
+        .legend .chip {
+            display: inline-flex; align-items: center; gap: 7px;
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+            padding: 6px 12px; background: rgba(255,255,255,0.03);
+            color: #c2c8d0; font-weight: 600;
+        }
+        .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+        .swatch.done { background: #4ade80; }
+        .swatch.remain { background: #f59e0b; }
+        .legend .hint { font-weight: 400; color: #64748b; }
+
+        /* ---- footprint coverage bars ---- */
+        .bars { background: #0d1b2a; border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px; padding: 22px 26px; }
+        .bar-row { margin: 0 0 16px; }
+        .bar-row:last-child { margin-bottom: 0; }
+        .bar-head { display: flex; justify-content: space-between; align-items: baseline;
+            font-size: 0.86rem; margin-bottom: 6px; }
+        .bar-head .name { color: #e2e8f0; font-weight: 600; }
+        .bar-head .frac { color: #8892b0; font-size: 0.8rem; }
+        .bar-track { display: flex; height: 22px; border-radius: 6px; overflow: hidden;
+            background: rgba(255,255,255,0.05); }
+        .bar-seg { height: 100%; display: flex; align-items: center; justify-content: center;
+            font-size: 0.68rem; font-weight: 700; white-space: nowrap; overflow: hidden; }
+        .bar-seg.done   { background: linear-gradient(90deg,#16916a,#2bb184); color: #effff8; }
+        .bar-seg.remain { background: rgba(245,158,11,0.22); color: #f6c668;
+            border-left: 1px solid rgba(245,158,11,0.45); }
+
+        /* ---- split layers ---- */
+        .layers { display: grid; gap: 14px; }
+        .layer {
+            display: grid; grid-template-columns: 150px 1fr 1fr; gap: 0;
+            background: #0d1b2a; border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px; overflow: hidden;
+        }
+        .layer .lname {
+            display: flex; align-items: center; padding: 16px 18px;
+            background: rgba(255,255,255,0.03); border-right: 1px solid rgba(255,255,255,0.06);
+            font-weight: 700; font-size: 0.92rem; color: #cbd5e1;
+        }
+        .lane { padding: 14px 18px; }
+        .lane.done   { border-left: 3px solid #4ade80; }
+        .lane.remain { border-left: 3px solid #f59e0b; background: rgba(245,158,11,0.04); }
+        .lane h3 { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em;
+            margin-bottom: 9px; font-weight: 700; }
+        .lane.done h3   { color: #4ade80; }
+        .lane.remain h3 { color: #f6b045; }
+        .tiles { display: flex; flex-wrap: wrap; gap: 7px; }
+        .tile {
+            font-size: 0.78rem; font-weight: 600; color: #e2e8f0;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+            border-radius: 7px; padding: 5px 10px; cursor: default;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .tile:hover { border-color: rgba(255,255,255,0.32); background: rgba(255,255,255,0.09); }
+        .lane.remain .tile { color: #e7d9c2; }
+
+        .footnote { color: #64748b; font-size: 0.8rem; line-height: 1.6; margin-top: 22px; }
+        .footnote a { color: #6fb3ff; text-decoration: none; }
+        @media (max-width: 760px) {
+            .layer { grid-template-columns: 1fr; }
+            .layer .lname { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="back" href="../index.html">&#8592; All modernization artifacts</a>
+        <h1>Scope Map — Modernized vs. Remaining</h1>
+        <p class="subtitle">A deliberately narrow vertical slice — 2 stored procedures from the <code>Guidance</code> SQL Server database — carried end-to-end to C#/.NET 8 + MongoDB to prove the target architecture. This map sets that high-fidelity proven slice against the full Guidance platform footprint that remains: the rest of the routines, the real table schema, the application/UI tier, and production hardening.</p>
+
+        <div class="legend">
+            <span class="chip"><span class="swatch done"></span>Modernized</span>
+            <span class="chip"><span class="swatch remain"></span>Remaining (roadmap)</span>
+        </div>
+
+        <h2>Footprint coverage</h2>
+        <div class="bars" id="bars"></div>
+
+        <h2>Layer by layer</h2>
+        <div class="layers" id="layers"></div>
+
+        <p class="footnote">
+            Every figure traces to an engagement artifact:
+            source-database topology &amp; the 36 inferred stub tables from <code>analysis/collapse-report.md</code>, <code>analysis/topology-map.json</code> and <code>analysis/infrastructure-manifest.json</code>;
+            2 SUT procedures and 99.7% DB-state coverage (1020/1023) from <code>analysis/exit-metrics.json</code>;
+            the 20→33 collection document model and 32/90-doc sync from the <code>relmig-sync</code> output (<code>analysis/relmig-sync/output/dbo.references-cased.relmig</code>);
+            5 bounded contexts (34/34 entities) from <code>analysis/domainify/output/domainification_report_latest.md</code>;
+            21/21 tests and the SonarQube gate from <code>domain-restructure-execute</code> / <code>sonarqube-quality-gate</code>.
+            Companion views: <a href="../modernization-flow/index.html">Modernization Flow</a> (the pipeline that ran) and the
+            <a href="../modernization-summary.pdf">Modernization Summary</a> (roadmap narrative).
+            This was a depth-first pilot: 2 stored procedures proven end-to-end against a much larger remaining Guidance platform footprint.
+        </p>
+    </div>
+
+    <script>
+    // ============================================================== DATA ===
+    // Authored per engagement. `done` is the modernized percentage (0-100);
+    // the remaining segment is the complement. Keep every figure traceable to
+    // an on-disk artifact (see the skill's Inputs table) — no invented numbers.
+    const bars = [
+        { name: "Source databases", done: 33, doneLbl: "Guidance", remLbl: "DeliveryPlatform_ST3 · DP_Interface",
+          frac: "1 of 3 databases",
+          title: "Guidance (home) modernized; DeliveryPlatform_ST3 and DP_Interface were reached only by cross-DB refs — no DDL shipped, deployed as external stubs (topology-map.json, collapse-report.md)" },
+
+        { name: "Stored procedures modernized", done: 10, doneLbl: "2 procs", remLbl: "rest of the Guidance routine estate (procs · functions · views · jobs) — not shipped",
+          frac: "2 procs shipped as the pilot slice",
+          title: "2 procs (sproc_Portfolio_Lead_Screen_Dataload, sproc_Guidance_UpdateRevenueInRevenueDrive) transformed; the customer shipped only these — the full estate of procedures/functions/views/jobs was not provided. The 10% is illustrative of a narrow slice, not a measured denominator (exit-metrics.json: sut_procedures=2)" },
+
+        { name: "Table schema", done: 0, doneLbl: "", remLbl: "real DDL for all 36 tables (currently inferred stubs)",
+          frac: "0 shipped · 36 inferred",
+          title: "No table DDL was shipped; all 36 tables (33 home dbo + 3 external cross-DB) are INFERRED stubs deployed for analysis (infrastructure-manifest.json, init-scripts/). Real schema, keys, and constraints remain to be modeled" },
+
+        { name: "Document model (collections)", done: 100, doneLbl: "33 collections synced", remLbl: "",
+          frac: "33 mapped · 32 populated · 90 docs",
+          title: "Sherlock inferred 20 collections (18 1:1 + 2 consolidated); relmig flattened embeddings to 33 top-level collections; RM synced 32 populated / 90 docs (relmig-sync). Within the proven slice the model is complete; embeddings remain unmaterialized on the keyless stub schema" },
+
+        { name: "Application / UI tier", done: 0, doneLbl: "", remLbl: "no app tier or UI shipped — DB-only pilot",
+          frac: "0 of the application tier",
+          title: "This was a database-only engagement — no application source or UI was shipped. The modernized backend is the transform of 2 SPs into C# services/repositories; the surrounding app tier and any UI remain entirely to do" },
+
+        { name: "Read vs. write / cutover", done: 20, doneLbl: "read + tested logic", remLbl: "production hardening · data migration at scale · cutover",
+          frac: "proven slice · not production",
+          title: "The slice compiles, passes 21/21 trace-grounded tests, and clears the SonarQube gate — architecture proven. Production hardening, data migration at scale, and cutover are the remaining path to production (modernization-summary.md roadmap)" },
+    ];
+
+    // Each layer is one row split into a Modernized lane and a Remaining lane.
+    // `t` is the tile label; `title` is the hover provenance note.
+    const layers = [
+        { name: "Systems / data",
+          done: [
+            { t: "Guidance DB (home)", title: "Single collapsed home database; both procs USE [Guidance] (collapse-report.md)" },
+            { t: "3 DBs → 1 topology collapse", title: "Guidance + DeliveryPlatform_ST3 + DP_Interface collapsed to one single-schema layout (topology-map.json)" },
+            { t: "36 stub tables deployed", title: "33 home dbo + 3 external cross-DB stubs deployed to SQL Server for analysis (infrastructure-manifest.json)" },
+            { t: "99.7% DB-state coverage", title: "1020/1023 XE-traced (exit-metrics.json); 6/6 scenarios clean" } ],
+          remain: [
+            { t: "DeliveryPlatform_ST3 (external)", title: "Reached only by cross-DB refs; no DDL shipped — deployed as stub, real system remains external and unmodernized" },
+            { t: "DP_Interface (external)", title: "Cross-DB staging/interface DB; no DDL shipped — stub only" },
+            { t: "Real table DDL (all 36 inferred)", title: "No schema shipped; every table is an inferred stub — real keys/constraints/types remain to model" },
+            { t: "Rest of Guidance routines", title: "Only 2 procs provided; remaining procedures/functions/views/SQL Agent jobs of the Guidance app were not shipped" },
+            { t: "Data migration at scale", title: "90 demo docs synced; full data migration and cutover remain (modernization-summary.md)" } ] },
+
+        { name: "Document model",
+          done: [
+            { t: "Sherlock: 20 collections", title: "18 1:1 + 2 consolidated inferred by Sherlock over the stub schema" },
+            { t: ".relmig → 33 collections", title: "Embeddings flattened to references; 33 top-level collections mapped (relmig-sync)" },
+            { t: "MongoDB synced: 32 / 90 docs", title: "32 populated collections, 1 empty (empty source), 90 documents written via Relational Migrator" } ],
+          remain: [
+            { t: "Embeddings in document model", title: "13 candidate embeddings removed; unmaterializable on the keyless inferred stub schema — remodel once real DDL lands (relmig-sync: embeddings_removed=13)" },
+            { t: "Model over real schema", title: "Current model is inferred from stub tables; revisit collection/embedding shape against shipped DDL" } ] },
+
+        { name: "Application tier",
+          done: [
+            { t: "2 SPs → C#/.NET 8 services + repos", title: "tsql-to-csharp-agentic filled service + repository logic against the MongoDB document model" },
+            { t: "5 Domainify bounded contexts", title: "Revenue Guidance (C), Revenue Reporting (D), Guidance Workflow (A), Guidance Estimation (A) — 34/34 entities covered (domainify)" },
+            { t: "Domain-restructured project", title: "dotnet_domainified/ organized by bounded context; 0 cross-context violations (domain-restructure-execute)" } ],
+          remain: [
+            { t: "No UI / frontend shipped", title: "DB-only engagement; no application UI in source — remains entirely to do" },
+            { t: "App-tier writes beyond the 2 SPs", title: "Only the 2 shipped procs' logic is ported; the surrounding application tier is out of the pilot slice" },
+            { t: "Production hardening", title: "Auth, observability, scale, resilience — none in scope for the pilot (modernization-summary.md)" } ] },
+
+        { name: "Tests / quality",
+          done: [
+            { t: "21/21 tests green", title: "6 parity + 8 unit + 7 integration, all passing; equivalence MATCH vs baseline (chain-state test_totals)" },
+            { t: "SonarQube gate PASS", title: "AMP Overall gate OK: 0 bugs, 0 vulnerabilities, 0 code smells, coverage 80.4% (sonarqube-quality-gate)" },
+            { t: "Trace-grounded parity", title: "Tests assert against state-tracer golden DML captured from the source procs" } ],
+          remain: [
+            { t: "Coverage over full estate", title: "Quality gates cover the 2-proc slice only; the broader estate is untested until shipped" },
+            { t: "Load / performance / soak", title: "Non-functional testing and production readiness remain" } ] },
+    ];
+
+    // ============================================================ ENGINE ===
+    // Fixed render — do not edit per engagement. Only the data above varies.
+    document.getElementById('bars').innerHTML = bars.map(b => {
+        const rem = 100 - b.done;
+        const doneSeg = b.done > 0
+            ? `<div class="bar-seg done" style="width:${b.done}%" title="${(b.title||'').replace(/"/g,'&quot;')}">${b.done >= 12 ? b.doneLbl : ''}</div>` : '';
+        const remSeg = rem > 0
+            ? `<div class="bar-seg remain" style="width:${rem}%" title="${(b.title||'').replace(/"/g,'&quot;')}">${rem >= 12 ? b.remLbl : ''}</div>` : '';
+        return `<div class="bar-row">
+            <div class="bar-head"><span class="name">${b.name}</span><span class="frac">${b.frac}</span></div>
+            <div class="bar-track">${doneSeg}${remSeg}</div>
+        </div>`;
+    }).join('');
+
+    document.getElementById('layers').innerHTML = layers.map(l => {
+        const lane = (cls, label, items) => `<div class="lane ${cls}">
+            <h3>${label}</h3>
+            <div class="tiles">${items.map(i =>
+                `<span class="tile" title="${(i.title||'').replace(/"/g,'&quot;')}">${i.t}</span>`).join('')}</div>
+        </div>`;
+        return `<div class="layer">
+            <div class="lname">${l.name}</div>
+            ${lane('done', 'Modernized', l.done)}
+            ${lane('remain', 'Remaining', l.remain)}
+        </div>`;
+    }).join('');
+    </script>
+</body>
+</html>

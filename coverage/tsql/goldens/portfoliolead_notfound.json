@@ -1,0 +1,20 @@
+{
+  "scenario": "portfoliolead_notfound",
+  "procedure": "dbo.sproc_Portfolio_Lead_Screen_Dataload",
+  "args": {
+    "Userid": 999999,
+    "Role": "CBO"
+  },
+  "output": {
+    "return_code": 0,
+    "rows": [
+      {
+        "PortfolioName": "Portfolio-A",
+        "PortfolioUserName": "Bob PL",
+        "PLName": "Bob B"
+      }
+    ],
+    "output_params": {},
+    "result_set_count": 5
+  }
+}

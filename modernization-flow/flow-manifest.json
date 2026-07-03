@@ -1,0 +1,670 @@
+{
+  "engagement": "lti-midtree",
+  "title": "LTI Midtree \u2014 Guidance",
+  "source_stack": "SQL Server T-SQL (2-procedure preview) \u2192 C# / .NET 8 + MongoDB",
+  "scope": "full",
+  "milestone": "delivered",
+  "updated_at": "2026-07-03T11:20:58Z",
+  "updated_by_skill": null,
+  "nodes": [
+    {
+      "id": "node-source-prep",
+      "skill": "source-normalize",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "Source prep",
+      "subtitle": "source-normalize \u00b7 collapse-db-topology",
+      "color": "#e07b00",
+      "metrics": {},
+      "step": {
+        "title": "Source prep",
+        "badge": "Analysis",
+        "badgeClass": "analysis",
+        "phase": "Analysis",
+        "description": "<code>source-normalize</code> normalized the customer source drop; <code>collapse-db-topology</code> collapsed a <strong>3-database topology</strong> into a single database with <strong>3 schemas</strong> (<code>dbo</code>, <code>deliveryplatform_st3</code>, <code>dp_interface</code>), so the two in-scope stored procedures resolve against one faithful business-logic surface. Preview scope: <strong>2 procedures</strong>.",
+        "stats": [
+          {
+            "v": "3\u21921",
+            "l": "databases \u2192 schemas"
+          },
+          {
+            "v": "2",
+            "l": "procedures in scope"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-deploy",
+      "skill": "docker-db-deploy",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "docker-db-deploy",
+      "subtitle": "Live schema deployed",
+      "color": "#e07b00",
+      "metrics": {
+        "mode": "managed",
+        "engine": "sqlserver",
+        "init_exit_code": 0,
+        "validate_sh_exit_code": 0,
+        "validate_tests_total": 10,
+        "validate_tests_passed": 10,
+        "validate_tests_failed": 0,
+        "owned_tables_expected": 31,
+        "owned_tables_deployed": 31,
+        "base_tables_total": 34,
+        "source_procedures_deployed": 2,
+        "deprecated_lob_columns_image_text_ntext": 0,
+        "secrets_extracted": 1,
+        "secrets_to_env_tokens": 0,
+        "container_name": "lti-midtree-sqlserver",
+        "host_port": 1433,
+        "db_name": "Guidance",
+        "schemas": [
+          "dbo",
+          "deliveryplatform_st3",
+          "dp_interface"
+        ],
+        "inferred_home_stub_tables": 31,
+        "external_stub_tables": 3,
+        "schema_revisions": 6,
+        "stubs_underspecified": []
+      },
+      "step": {
+        "title": "docker-db-deploy",
+        "badge": "Analysis",
+        "badgeClass": "analysis",
+        "phase": "Analysis",
+        "description": "<code>docker-db-deploy</code> stood up SQL Server in Docker and deployed the schema the two procedures touch. Because the customer shipped procedures only (no full DDL), the referenced tables were reconstructed as <strong>inferred stub tables</strong> \u2014 <strong>31 owned tables</strong> deployed plus 3 external stubs (34 base tables total), with both procedures compiling clean. Deployment self-check: <strong>10/10</strong>.",
+        "stats": [
+          {
+            "v": "34",
+            "l": "inferred stub tables"
+          },
+          {
+            "v": "2",
+            "l": "procedures deployed"
+          },
+          {
+            "v": "10/10",
+            "l": "deploy self-check"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-fk-discovery",
+      "skill": "fk-discovery",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "fk-discovery",
+      "subtitle": "FK discovery",
+      "color": "#e07b00",
+      "metrics": {},
+      "step": {
+        "title": "fk-discovery",
+        "badge": "Analysis",
+        "badgeClass": "analysis",
+        "phase": "Analysis",
+        "description": "The inferred stub schema carried no foreign keys, so <code>fk-discovery</code> mined the procedure SQL and column naming to infer <strong>11 relationships</strong> across the stub tables \u2014 giving Sherlock and Domainify real edges to reason over instead of a flat table list.",
+        "stats": [
+          {
+            "v": "11",
+            "l": "relationships inferred"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-tracer",
+      "skill": "db-state-test-suite",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "db-state-test-suite",
+      "subtitle": "99.7% coverage",
+      "color": "#c0392b",
+      "metrics": {
+        "scenarios_total": 6,
+        "scenarios_ok": 6,
+        "scenarios_error": 0,
+        "sut_procedures": 2,
+        "golden_files_total": 6,
+        "golden_files_clean": 6,
+        "golden_files_erroring": 0,
+        "golden_error_pct": 0.0,
+        "dml_golden_files": 6,
+        "dml_golden_nonempty": 6,
+        "coverage_pct": 99.7,
+        "coverage_metric": "sut_plus_negative_path",
+        "coverage_target_pct": 60.0,
+        "raw_xe": {
+          "covered": 1020,
+          "total": 1023,
+          "pct": 99.7
+        },
+        "sut": {
+          "covered": 1020,
+          "total": 1023,
+          "pct": 99.7,
+          "infrastructure_objects_excluded": 0
+        },
+        "sut_plus_negative_path": {
+          "covered": 1020,
+          "total": 1023,
+          "pct": 99.7,
+          "unreachable_catch_sps_excluded": 0
+        },
+        "triage_iterations": 1,
+        "per_procedure": {
+          "sproc_Guidance_UpdateRevenueInRevenueDrive": {
+            "covered": 470,
+            "total": 470,
+            "pct": 100.0
+          },
+          "sproc_Portfolio_Lead_Screen_Dataload": {
+            "covered": 550,
+            "total": 553,
+            "pct": 99.5
+          }
+        },
+        "seed_summary": {
+          "tables_seeded": 35,
+          "key_seeded_tables": [
+            "DP_App_CurrentReportingPeriodDetails(Current_Period=1)",
+            "MonthsOfCycle",
+            "SBU_Master",
+            "DP_Guidance_Entity_Parent",
+            "DP_Guidance_Project_Revenue_Guidance_Drive",
+            "DP_GUIDANCE_MASTER_ACCESS",
+            "DP_Guidance_Account_Submit_Status",
+            "deliveryplatform_st3.DP_USERS"
+          ],
+          "column_type_tightenings": 16,
+          "columns_added": 22,
+          "columns_dropped": 2,
+          "table_added": "dbo.Procedure_Execution_Time_Capture"
+        },
+        "determinism_gate": "warn (documented: non-parity surrogate Procedure_Execution_Time_Capture.ID; see coverage-notes.md)"
+      },
+      "step": {
+        "title": "db-state-test-suite",
+        "badge": "State Tracer",
+        "badgeClass": "tracer",
+        "phase": "Analysis",
+        "description": "<code>db-state-test-suite</code> installed DML-logging triggers and ran <strong>6 scenarios</strong> against the two procedures, capturing before/after row images and result sets as <strong>golden files</strong> \u2014 the behavioral baseline the parity tests later assert against. T-SQL statement coverage of the two procedures reached <strong>99.7%</strong> (1020/1023 statements).",
+        "stats": [
+          {
+            "v": "99.7%",
+            "l": "T-SQL coverage"
+          },
+          {
+            "v": "6",
+            "l": "trace scenarios"
+          },
+          {
+            "v": "6",
+            "l": "golden files"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "../coverage/index.html",
+          "label": "Coverage portal"
+        }
+      ]
+    },
+    {
+      "id": "node-spda",
+      "skill": "analyze-app",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "App Analysis",
+      "subtitle": "Unified dependency graph",
+      "color": "#e07b00",
+      "metrics": {
+        "procedures_parsed": 2,
+        "procedures_total": 2,
+        "procedures_unparseable": 0,
+        "jsca": "skipped (database-only engagement \u2014 no application source)",
+        "graph_nodes_total": 192,
+        "graph_relationships_total": 120,
+        "procedure_nodes": 2,
+        "table_nodes": 40,
+        "temp_table_nodes": 18,
+        "query_nodes": 132,
+        "references_edges": 62,
+        "defines_edges": 58,
+        "recursive_ok": 2,
+        "recursive_fail": 0,
+        "app_tier_writes_json": "not emitted (JSCA-only artifact; DB-only no-op)"
+      },
+      "step": {
+        "title": "App Analysis",
+        "badge": "AMP Tool",
+        "badgeClass": "analysis",
+        "phase": "Analysis",
+        "description": "<code>analyze-app</code> ran SPDA over the two procedures and built a unified <strong>dependency graph</strong> \u2014 <strong>192 nodes</strong> / <strong>120 relationships</strong> spanning procedures, tables, temp tables and individual query nodes. This is a database-only engagement (no application source), so JSCA was skipped. The graph is the primary dependency signal Domainify consumes.",
+        "stats": [
+          {
+            "v": "192",
+            "l": "graph nodes"
+          },
+          {
+            "v": "120",
+            "l": "graph relationships"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "http://localhost:8082/app-analysis/",
+          "label": "Open the App Analysis (SPDA) UI",
+          "external": true,
+          "note": "Project path to paste into the UI: <code>/app/source</code>"
+        }
+      ]
+    },
+    {
+      "id": "node-sherlock",
+      "skill": "sherlock-relmig",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "Sherlock",
+      "subtitle": ".relmig document model",
+      "color": "#1f9d55",
+      "metrics": {},
+      "step": {
+        "title": "Sherlock",
+        "badge": "Sherlock",
+        "badgeClass": "sherlock",
+        "phase": "Analysis",
+        "description": "<code>sherlock-relmig</code> (Bedrock Claude Opus) analyzed the <strong>34 tables</strong> and proposed the MongoDB <code>.relmig</code> document model \u2014 <strong>20 collections</strong> (18 kept 1:1 with source tables, 2 consolidated) grouped from 8 access clusters.",
+        "stats": [
+          {
+            "v": "20",
+            "l": "collections"
+          },
+          {
+            "v": "34",
+            "l": "tables analyzed"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "http://localhost:8378/",
+          "label": "Open the Relational Migrator UI",
+          "external": true
+        }
+      ]
+    },
+    {
+      "id": "node-relmig",
+      "skill": "relmig-sync",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "relmig-sync",
+      "subtitle": "MongoDB snapshot sync",
+      "color": "#11888f",
+      "metrics": {
+        "mongodb_running": true,
+        "mongodb_container": "lti-midtree-mongodb",
+        "mongodb_port": 27117,
+        "cdc_enabled": true,
+        "baseline_reset": true,
+        "rm_url": "http://localhost:8378/",
+        "rm_project_name": "dbo-references",
+        "rm_project_id": "96cae4f7d0654ae99229395efe88a25f",
+        "snapshot_job_id": "94301c25fd294a10910b3b817907103a",
+        "snapshot_job_status": "COMPLETED",
+        "transform_errors": 0,
+        "canonical_relmig": "analysis/relmig-sync/output/dbo.references-cased.relmig",
+        "mapped_tables": 33,
+        "top_level_collections": 33,
+        "embeddings_removed": 13,
+        "collision_resolved": "per-table dedicated collections (no shared collectionId); naive-flatten projectId collision eliminated by construction",
+        "casing_fixes_source_name": 35,
+        "decimal_promotions": 0,
+        "collections_populated": 32,
+        "collections_empty_source_empty": 1,
+        "empty_collection_reason": {
+          "accountSignOffContractRevenueStatus": "source table Account_Sign_Off_Contract_Revenue_Status has 0 seed rows"
+        },
+        "total_documents_written": 90,
+        "row_count_parity": "exact (mongo docs == source rows for every populated collection)",
+        "snapshot_taken": true,
+        "snapshot_path": "analysis/relmig-sync/output/.rm-snapshot/Guidance",
+        "snapshot_size": "264K",
+        "snapshot_tracked_in_git": true,
+        "validate_sh_exit": 0,
+        "llm_used": false,
+        "aws_used": false
+      },
+      "step": {
+        "title": "relmig-sync",
+        "badge": "Relational Migrator",
+        "badgeClass": "rm",
+        "phase": "Analysis",
+        "description": "<code>relmig-sync</code> ran a Relational Migrator snapshot into MongoDB from the seeded source \u2014 <strong>33 mapped tables</strong> produced <strong>32 populated collections</strong> (1 empty because its source table had 0 seed rows), <strong>90 documents</strong> total, with exact row-count parity. Proves the document model loads end-to-end.",
+        "stats": [
+          {
+            "v": "32",
+            "l": "collections populated"
+          },
+          {
+            "v": "90",
+            "l": "documents synced"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "http://localhost:8378/",
+          "label": "Open the Relational Migrator UI",
+          "external": true
+        }
+      ]
+    },
+    {
+      "id": "node-domainify",
+      "skill": "domainify",
+      "lane": "analysis",
+      "status": "completed",
+      "label": "Domainify",
+      "subtitle": "Bounded-context decomposition",
+      "color": "#7b3fa0",
+      "metrics": {
+        "status": "complete",
+        "transport": "bedrock",
+        "llm_model": "bedrock/us.anthropic.claude-opus-4-6-v1 (verified claude-opus-4-6, Anthropic; direct bedrock-runtime identity probe, not gemma)",
+        "canonical_pass": "structural (--recommend, run_id 20260703_055411)",
+        "bounded_context_count": 5,
+        "bounded_contexts": [
+          "Revenue Guidance (C)",
+          "Revenue Guidance (C)",
+          "Revenue Reporting (D)",
+          "Guidance Workflow (A)",
+          "Guidance Estimation (A)"
+        ],
+        "grade_distribution": {
+          "A": 2,
+          "C": 2,
+          "D": 1
+        },
+        "entity_total": 34,
+        "entity_covered": 34,
+        "entity_omitted": 0,
+        "structural_metrics": {
+          "SMQ": 0.4625,
+          "ICP": 0.6575,
+          "flow_containment_pct": 100.0
+        },
+        "recommended_contexts": "analysis/domainify/output/analysis_artifacts/recommended_contexts.json",
+        "report_md": "analysis/domainify/output/domainification_report_latest.md",
+        "report_html": "analysis/domainify/output/domainification_report_latest.html",
+        "intent_phase4_bedrock_schema_failure": true,
+        "stub_schema_limited": true,
+        "validate_sh_exit": 0,
+        "commit_sha": "pending-after-domainify"
+      },
+      "step": {
+        "title": "Domainify",
+        "badge": "Domainify",
+        "badgeClass": "domainify",
+        "phase": "Analysis",
+        "description": "<code>domainify</code> (Bedrock Claude Opus) decomposed the estate into <strong>5 bounded contexts</strong> \u2014 Revenue Guidance, Revenue Reporting, Guidance Workflow and Guidance Estimation \u2014 covering all <strong>34 entities</strong> (grades: 2\u00d7A, 2\u00d7C, 1\u00d7D) with 100% flow containment. This decomposition drives the Chain 5\u20136 domain restructure.",
+        "stats": [
+          {
+            "v": "5",
+            "l": "bounded contexts"
+          },
+          {
+            "v": "34/34",
+            "l": "entities covered"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "../domainify/index.html",
+          "label": "Domainify dashboard"
+        }
+      ]
+    }
+  ],
+  "transform_nodes": [
+    {
+      "id": "node-golden",
+      "skill": "golden-to-parity-tests",
+      "lane": "transform",
+      "status": "completed",
+      "label": "golden-to-parity-tests",
+      "subtitle": "golden-to-parity-tests",
+      "color": "#3d6fd6",
+      "metrics": {},
+      "step": {
+        "title": "golden-to-parity-tests",
+        "badge": "Parity",
+        "badgeClass": "testing",
+        "phase": "Transform",
+        "description": "<code>golden-to-parity-tests</code> opened Chain 3 by projecting the state-tracer golden files into a compilable C#/.NET 8 skeleton \u2014 entity classes, controller stubs, service and repository interfaces, and <strong>6 failing parity tests</strong> that assert the modern HTTP contract against the captured behavior. Service bodies start as explicit <code>NotImplementedException</code>.",
+        "stats": [
+          {
+            "v": "6",
+            "l": "parity tests (red)"
+          },
+          {
+            "v": ".NET 8",
+            "l": "target skeleton"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-transform",
+      "skill": "tsql-to-csharp-agentic",
+      "lane": "transform",
+      "status": "completed",
+      "label": "Agentic translation",
+      "subtitle": "tsql-to-csharp-agentic",
+      "color": "#3d6fd6",
+      "metrics": {},
+      "step": {
+        "title": "Agentic translation",
+        "badge": "Transform",
+        "badgeClass": "migration",
+        "phase": "Transform",
+        "description": "<code>tsql-to-csharp-agentic</code> read the two T-SQL procedures and the <code>.relmig</code> model and wrote real C# service + repository logic against <code>MongoDB.Driver</code>, replacing every <code>NotImplementedException</code> stub. TDD-first: the three suites (parity + unit + integration) are the contract. A deterministic re-capture / test-mechanism-repair pass resolved test-generation defects so all three suites drive to green together.",
+        "stats": [
+          {
+            "v": "2",
+            "l": "procedures translated"
+          },
+          {
+            "v": "0",
+            "l": "stubs remaining"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-unit-tests",
+      "skill": "state-tracer-results-to-unit-tests",
+      "lane": "transform",
+      "status": "completed",
+      "label": "Unit tests",
+      "subtitle": "state-tracer-results-to-unit-tests",
+      "color": "#1f9d55",
+      "metrics": {},
+      "step": {
+        "title": "Unit tests",
+        "badge": "Testing",
+        "badgeClass": "testing",
+        "phase": "Transform",
+        "description": "<code>state-tracer-results-to-unit-tests</code> generated <strong>8 trace-grounded xUnit service tests</strong> from the scenario golden JSON, asserting service-layer behavior against captured data. They compile red against the interface stubs until the transform fills them in.",
+        "stats": [
+          {
+            "v": "8",
+            "l": "unit tests"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-integration-tests",
+      "skill": "state-tracer-results-to-integration-tests",
+      "lane": "transform",
+      "status": "completed",
+      "label": "Integration tests",
+      "subtitle": "state-tracer-results-to-integration-tests",
+      "color": "#1f9d55",
+      "metrics": {},
+      "step": {
+        "title": "Integration tests",
+        "badge": "Testing",
+        "badgeClass": "testing",
+        "phase": "Transform",
+        "description": "<code>state-tracer-results-to-integration-tests</code> generated <strong>7 trace-grounded integration tests</strong> that seed traced <code>old_data</code> into a real MongoDB (Testcontainers), call the repository methods, and assert the resulting <code>new_data</code> \u2014 the data-layer half of the TDD contract.",
+        "stats": [
+          {
+            "v": "7",
+            "l": "integration tests"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-sonar",
+      "skill": "sonarqube-quality-gate",
+      "lane": "transform",
+      "status": "completed",
+      "label": "SonarQube gate",
+      "subtitle": "sonarqube-quality-gate",
+      "color": "#2d6cdf",
+      "metrics": {
+        "secrets_extracted": 2,
+        "secrets_to_env_tokens": 0,
+        "secrets_extracted_detail": [
+          "SONAR_ADMIN_PASSWORD",
+          "SONAR_TOKEN"
+        ],
+        "secrets_gate": "clean \u2014 0 plaintext secrets in any committable file; .env + .sonar-token/.sonar-creds gitignored"
+      },
+      "step": {
+        "title": "SonarQube gate",
+        "badge": "Quality",
+        "badgeClass": "sonar",
+        "phase": "Transform",
+        "description": "<code>sonarqube-quality-gate</code> ran static analysis and drove the code to a <strong>PASS</strong> on the AMP Overall gate \u2014 <strong>86.8% line coverage</strong>, 0 bugs, 0 vulnerabilities, 0 code smells, 0% duplication \u2014 with all <strong>21/21 tests</strong> (6 parity + 8 unit + 7 integration) green.",
+        "stats": [
+          {
+            "v": "PASS",
+            "l": "quality gate"
+          },
+          {
+            "v": "86.8%",
+            "l": "line coverage"
+          },
+          {
+            "v": "21/21",
+            "l": "tests green"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-restructure-plan",
+      "skill": "domain-restructure-plan",
+      "lane": "transform",
+      "status": "completed",
+      "label": "Domain restructure plan",
+      "subtitle": "domain-restructure-plan",
+      "color": "#3949ab",
+      "metrics": {},
+      "step": {
+        "title": "Domain restructure plan",
+        "badge": "Architecture",
+        "badgeClass": "decision",
+        "phase": "Transform",
+        "description": "<code>domain-restructure-plan</code> produced a plan (Gate 5 approved) to reorganize the modernized code into Domainify's <strong>5 bounded contexts</strong> \u2014 1 code-bearing context plus entity-only folders, a Shared kernel, and anti-corruption read ports \u2014 leaving the original <code>dotnet/</code> project untouched.",
+        "stats": [
+          {
+            "v": "5",
+            "l": "target contexts"
+          }
+        ]
+      }
+    },
+    {
+      "id": "node-restructure-exec",
+      "skill": "domain-restructure-execute",
+      "lane": "transform",
+      "status": "completed",
+      "label": "Domain restructure",
+      "subtitle": "domain-restructure-execute",
+      "color": "#3949ab",
+      "metrics": {},
+      "step": {
+        "title": "Domain restructure",
+        "badge": "Architecture",
+        "badgeClass": "decision",
+        "phase": "Transform",
+        "description": "<code>domain-restructure-execute</code> built the domainified peer project <code>dotnet_domainified/</code> organized by the 5 bounded contexts (Modules grouped into Contexts, cross-context reads flowing through ACL read ports, 0 cross-context write violations). It builds clean on .NET 8 and passes the same <strong>21/21</strong> tests as the baseline \u2014 Gate 6 independently verified it <strong>EQUIVALENT</strong>. This is the closing handoff: the code the customer's team owns next ships organized by domain, ready to grow beyond the 2-procedure preview.",
+        "stats": [
+          {
+            "v": "EQUIVALENT",
+            "l": "vs. baseline"
+          },
+          {
+            "v": "5",
+            "l": "bounded contexts"
+          },
+          {
+            "v": "0",
+            "l": "cross-context violations"
+          }
+        ]
+      },
+      "links": [
+        {
+          "href": "../modernization-summary.html",
+          "label": "Modernization summary \u2014 Architecture Going Forward"
+        }
+      ]
+    }
+  ],
+  "stats_banner": [
+    {
+      "v": "2",
+      "l": "T-SQL procedures modernized"
+    },
+    {
+      "v": "21/21",
+      "l": "tests green (parity + unit + integration)"
+    },
+    {
+      "v": "86.8%",
+      "l": "line coverage"
+    },
+    {
+      "v": "5",
+      "l": "bounded contexts"
+    }
+  ],
+  "refs": [
+    {
+      "href": "../modernization-summary.html",
+      "label": "Modernization summary"
+    },
+    {
+      "href": "../domainify/index.html",
+      "label": "Domainify dashboard"
+    },
+    {
+      "href": "../coverage/index.html",
+      "label": "Coverage portal"
+    }
+  ],
+  "next_track_note": null
+}

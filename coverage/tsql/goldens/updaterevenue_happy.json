@@ -1,0 +1,11 @@
+{
+  "scenario": "updaterevenue_happy",
+  "procedure": "dbo.sproc_Guidance_UpdateRevenueInRevenueDrive",
+  "args": {},
+  "output": {
+    "return_code": 0,
+    "rows": [],
+    "output_params": {},
+    "result_set_count": 0
+  }
+}

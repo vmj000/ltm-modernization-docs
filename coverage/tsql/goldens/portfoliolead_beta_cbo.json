@@ -1,0 +1,107 @@
+{
+  "scenario": "portfoliolead_beta_cbo",
+  "procedure": "dbo.sproc_Portfolio_Lead_Screen_Dataload",
+  "args": {
+    "Userid": 145179,
+    "Role": "CBO"
+  },
+  "output": {
+    "return_code": 0,
+    "rows": [
+      {
+        "SBU": "SBU-Alpha",
+        "Portfolio": "Portfolio-A",
+        "Account_Id": "101",
+        "Account_Name": "Account Alpha",
+        "AccountCode": "ACC101",
+        "Previous_Quarter_1_QTRNAME": "Q3-2024",
+        "prevQ1_Actuals": "300",
+        "Previous_Quarter_2_QTRNAME": "Q4-2024",
+        "prevQ2_Actuals": "400",
+        "Current_QtrName": "Q1-2025",
+        "Curr_Cont": 3250.0,
+        "Curr_SalesLOS": 2260.0,
+        "Prev_Curr_SalesLOS": "500",
+        "Curr_Comment": "Current qtr comment",
+        "Next_QtrName": "Q2-2025",
+        "Next_Cont": 850.0,
+        "Next_SalesLOS": 700.0,
+        "Prev_Next_SalesLOS": "600",
+        "Next_Comment": "Next qtr comment",
+        "Curr_Updated_Date": "2025-03-05T00:00:00",
+        "Current_Emp_Id": "721993",
+        "Current_Emp_Name": "Alice Anderson",
+        "Next_Updated_Date": "2025-03-06T00:00:00",
+        "Next_Emp_Id": "721993",
+        "Next_Emp_Name": "Alice Anderson",
+        "CurrentQuarter_Budget": "1000",
+        "NextQuarter_Budget": "1200",
+        "isActuals": true,
+        "SubmittedRole": "CBO",
+        "SubmittedBy": "Alice Anderson"
+      },
+      {
+        "SBU": "SBU-Beta",
+        "Portfolio": "Portfolio-B",
+        "Account_Id": "102",
+        "Account_Name": "Account Beta",
+        "AccountCode": "ACC102",
+        "Previous_Quarter_1_QTRNAME": "Q3-2024",
+        "prevQ1_Actuals": "250",
+        "Previous_Quarter_2_QTRNAME": "Q4-2024",
+        "prevQ2_Actuals": "350",
+        "Current_QtrName": "Q1-2025",
+        "Curr_Cont": 0.0,
+        "Curr_SalesLOS": 450.0,
+        "Prev_Curr_SalesLOS": "450",
+        "Curr_Comment": null,
+        "Next_QtrName": "Q2-2025",
+        "Next_Cont": 300.0,
+        "Next_SalesLOS": 300.0,
+        "Prev_Next_SalesLOS": "550",
+        "Next_Comment": null,
+        "Curr_Updated_Date": null,
+        "Current_Emp_Id": null,
+        "Current_Emp_Name": null,
+        "Next_Updated_Date": null,
+        "Next_Emp_Id": null,
+        "Next_Emp_Name": null,
+        "CurrentQuarter_Budget": "800",
+        "NextQuarter_Budget": "900",
+        "isActuals": false,
+        "SubmittedRole": "CBO",
+        "SubmittedBy": "System Submitted"
+      },
+      {
+        "SBU": "SBU-Alpha"
+      },
+      {
+        "UserId": "145180",
+        "FirstName": "Bob",
+        "LastName": "Brown",
+        "SBUS": "SBU-Alpha",
+        "Portfolios": "Portfolio-A",
+        "Role": "PL",
+        "CreatedProgram": "Current_Qtr_Commit",
+        "Created_Date": "2025-03-03T00:00:00"
+      },
+      {
+        "UserId": null,
+        "FirstName": null,
+        "LastName": null,
+        "SBUS": null,
+        "Portfolios": null,
+        "Role": null,
+        "CreatedProgram": null,
+        "Created_Date": null
+      },
+      {
+        "PortfolioName": "Portfolio-A",
+        "PortfolioUserName": "Bob PL",
+        "PLName": "Bob B"
+      }
+    ],
+    "output_params": {},
+    "result_set_count": 5
+  }
+}

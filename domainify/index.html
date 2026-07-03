@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Domainification Analysis Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #F9FBFA;
+            color: #001E2B;
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .dashboard-header {
+            background: #00684A;
+            color: white;
+            padding: 3rem 2rem;
+            box-shadow: 0 4px 12px rgba(0, 30, 43, 0.15);
+        }
+
+        .header-content {
+            text-align: center;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .mongodb-logo {
+            flex-shrink: 0;
+            height: 36px;
+            width: auto;
+            filter: brightness(0) invert(1);
+        }
+
+        .header-content h1 {
+            font-size: 2.25rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+
+        .header-meta {
+            display: flex;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+            opacity: 0.9;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .meta-item {
+            font-size: 1.05rem;
+            color: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .meta-icon {
+            opacity: 0.9;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+
+        /* Tab Navigation */
+        .tab-nav {
+            background: white;
+            display: flex;
+            justify-content: center;
+            border-bottom: 1px solid #E7EEEC;
+            overflow-x: auto;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            padding: 1.25rem 2rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: #5C6C75;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .tab-button:hover {
+            background: #F9FBFA;
+            color: #001E2B;
+        }
+
+        .tab-button.active {
+            color: #00684A;
+            border-bottom-color: #00ED64;
+            font-weight: 600;
+        }
+
+        .tab-icon {
+            opacity: 0.7;
+            font-size: 28px;
+            flex-shrink: 0;
+        }
+
+        .tab-button.active .tab-icon,
+        .tab-button:hover .tab-icon {
+            opacity: 1;
+        }
+
+        /* Main Content */
+        .dashboard-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            margin-bottom: 1.5rem;
+            border: 1px solid #E7EEEC;
+        }
+
+        /* Overview Tab */
+        .overview-section {
+            margin-bottom: 2rem;
+        }
+
+        .overview-section h2 {
+            color: #001E2B;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .artifacts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .artifact-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+            transition: all 0.2s ease;
+        }
+
+        .artifact-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 104, 74, 0.15);
+            border-color: #00ED64;
+        }
+
+        .artifact-icon {
+            margin-bottom: 0.75rem;
+            color: #00684A;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .artifact-count {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .artifact-label {
+            font-size: 0.85rem;
+            opacity: 0.85;
+            font-weight: 500;
+        }
+
+        .insights-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .insights-list li {
+            padding: 0.875rem 1rem;
+            margin-bottom: 0.5rem;
+            background: #F9FBFA;
+            border-left: 4px solid #00ED64;
+            border-radius: 8px;
+            color: #001E2B;
+        }
+
+        /* Contexts Tab */
+        .contexts-layout {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 1.5rem;
+            height: calc(100vh - 250px);
+        }
+
+        .contexts-sidebar {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #E7EEEC;
+        }
+
+        .sidebar-header h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: #001E2B;
+            font-weight: 600;
+        }
+
+        .filter-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .filter-controls label {
+            font-size: 0.9rem;
+            color: #5C6C75;
+            font-weight: 500;
+        }
+
+        .filter-controls select {
+            flex: 1;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #C1C7C6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: white;
+            color: #001E2B;
+            transition: border-color 0.2s;
+        }
+
+        .filter-controls select:focus {
+            outline: none;
+            border-color: #00ED64;
+            box-shadow: 0 0 0 3px rgba(0, 237, 100, 0.1);
+        }
+
+        .context-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .context-list-item {
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            background: #F9FBFA;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .context-list-item:hover {
+            background: #E3F6EB;
+            transform: translateX(4px);
+        }
+
+        .context-list-item.active {
+            background: #E3F6EB;
+            border-left-color: #00684A;
+        }
+
+        .context-list-item.complexity-low {
+            border-left-color: #13AA52;
+        }
+
+        .context-list-item.complexity-medium {
+            border-left-color: #FFB000;
+        }
+
+        .context-list-item.complexity-high {
+            border-left-color: #C82228;
+        }
+
+        .context-list-item.grade-border-green {
+            border-left-color: #13AA52;
+        }
+
+        .context-list-item.grade-border-orange {
+            border-left-color: #FFB000;
+        }
+
+        .context-list-item.grade-border-red {
+            border-left-color: #C82228;
+        }
+
+        .context-badges {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .detail-metrics {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .detail-metric {
+            padding: 0.5rem 1rem;
+            background: #F9FBFA;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #001E2B;
+            border: 1px solid #E7EEEC;
+        }
+
+        .entity-core {
+            border-left: 3px solid #00684A;
+            padding-left: 0.5rem;
+        }
+
+        .entity-supporting {
+            border-left: 3px solid #FFB000;
+            padding-left: 0.5rem;
+        }
+
+        .entity-peripheral {
+            border-left: 3px solid #AA8DD8;
+            padding-left: 0.5rem;
+        }
+
+        .context-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .context-header h3 {
+            font-size: 1rem;
+            color: #001E2B;
+            font-weight: 600;
+        }
+
+        .complexity-badge {
+            padding: 0.35rem 0.75rem;
+            border-radius: 24px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .complexity-badge.complexity-low {
+            background: #E3F6EB;
+            color: #023430;
+        }
+
+        .complexity-badge.complexity-medium {
+            background: #FFF2D4;
+            color: #6B4700;
+        }
+
+        .complexity-badge.complexity-high {
+            background: #FFEAEA;
+            color: #770E13;
+        }
+
+        .context-capability {
+            font-size: 0.85rem;
+            color: #5C6C75;
+            margin-bottom: 0.5rem;
+        }
+
+        .context-entities {
+            font-size: 0.8rem;
+            color: #89979B;
+        }
+
+        .contexts-detail {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #89979B;
+            font-size: 1.1rem;
+        }
+
+        /* Proposals Tab */
+        .proposals-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .proposal-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+            overflow: hidden;
+        }
+
+        .proposal-header {
+            background: linear-gradient(165deg, #00684A 0%, #023430 100%);
+            color: white;
+            padding: 1.75rem 1.5rem;
+        }
+
+        .proposal-header h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .proposal-badges {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 0.35rem 0.85rem;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.complexity-low, .badge.risk-low {
+            background: #E3F6EB;
+            color: #023430;
+        }
+
+        .badge.complexity-medium, .badge.risk-medium {
+            background: #FFF2D4;
+            color: #6B4700;
+        }
+
+        .badge.complexity-high, .badge.risk-high {
+            background: #FFEAEA;
+            color: #770E13;
+        }
+
+        .proposal-section {
+            padding: 1.5rem;
+            border-bottom: 1px solid #E7EEEC;
+        }
+
+        .proposal-section:last-child {
+            border-bottom: none;
+        }
+
+        .proposal-section h4 {
+            color: #001E2B;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .modules-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .module-card {
+            background: #F9FBFA;
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid #00ED64;
+            border: 1px solid #E7EEEC;
+        }
+
+        .module-card h4 {
+            color: #001E2B;
+            margin-bottom: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .module-card p {
+            font-size: 0.9rem;
+            color: #5C6C75;
+            margin-bottom: 0.5rem;
+        }
+
+        .pros-cons-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        .pros-section ul, .cons-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .pro-item, .con-item {
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .pro-item {
+            background: #E3F6EB;
+            border-left: 3px solid #13AA52;
+            color: #001E2B;
+        }
+
+        .con-item {
+            background: #FFF2D4;
+            border-left: 3px solid #FFB000;
+            color: #001E2B;
+        }
+
+        .migration-steps {
+            padding-left: 1.5rem;
+        }
+
+        .migration-steps li {
+            margin-bottom: 0.75rem;
+            color: #5C6C75;
+        }
+
+        .best-for {
+            background: #F9FBFA;
+            padding: 1rem;
+            border-radius: 8px;
+            font-style: italic;
+            color: #001E2B;
+            border: 1px solid #E7EEEC;
+        }
+
+        /* Roadmap Tab */
+        .roadmap-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .roadmap-section h2 {
+            color: #001E2B;
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .section-description {
+            color: #5C6C75;
+            margin-bottom: 1rem;
+        }
+
+        .roadmap-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .roadmap-item {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+        }
+
+        .roadmap-item h4 {
+            color: #001E2B;
+            margin-bottom: 0.75rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .roadmap-badges {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .roadmap-item p {
+            color: #5C6C75;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .win-item {
+            border-left: 4px solid #13AA52;
+        }
+
+        .danger-item {
+            border-left: 4px solid #C82228;
+        }
+
+        .dependencies {
+            margin-top: 0.75rem;
+            padding-top: 0.75rem;
+            border-top: 1px solid #E7EEEC;
+            font-size: 0.85rem;
+            color: #89979B;
+        }
+
+        .phases-timeline {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .phase-item {
+            display: flex;
+            gap: 1.5rem;
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+        }
+
+        .phase-number {
+            flex-shrink: 0;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(165deg, #00684A 0%, #023430 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .phase-content {
+            flex: 1;
+        }
+
+        .phase-content h4 {
+            color: #001E2B;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .phase-content p {
+            color: #5C6C75;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+        .phase-tasks {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+        .task-list {
+            margin: 0.3rem 0 0 1.2rem;
+            padding: 0;
+        }
+        .task-list li {
+            margin-bottom: 0.3rem;
+            color: #5C6C75;
+        }
+
+        .empty-message {
+            text-align: center;
+            padding: 2rem;
+            color: #89979B;
+            font-style: italic;
+        }
+
+        .badge.effort-low {
+            background: #E3F6EB;
+            color: #023430;
+        }
+
+        .badge.effort-medium {
+            background: #FFF2D4;
+            color: #6B4700;
+        }
+
+        .badge.effort-high {
+            background: #FFEAEA;
+            color: #770E13;
+        }
+
+        /* Relationships Tab */
+        .relationships-section {
+            margin-bottom: 2rem;
+        }
+
+        .relationships-section h2 {
+            color: #001E2B;
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .relationships-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .relationship-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border-left: 4px solid #00ED64;
+            border: 1px solid #E7EEEC;
+        }
+
+        .rel-arrow {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            flex-wrap: wrap;
+        }
+
+        .rel-from {
+            color: #00684A;
+        }
+
+        .rel-connector {
+            color: #89979B;
+            flex-shrink: 0;
+        }
+
+        .rel-to {
+            color: #00A35C;
+        }
+
+        .rel-type {
+            display: inline-block;
+            background: #F9FBFA;
+            padding: 0.35rem 0.75rem;
+            border-radius: 24px;
+            font-size: 0.75rem;
+            color: #5C6C75;
+            margin-bottom: 0.5rem;
+            border: 1px solid #E7EEEC;
+            font-weight: 500;
+        }
+
+        .rel-description {
+            font-size: 0.9rem;
+            color: #5C6C75;
+            line-height: 1.6;
+        }
+
+        .package-rel {
+            border-left-color: #00A35C;
+        }
+
+        .rel-stats {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .rel-count {
+            color: #5C6C75;
+        }
+
+        .rel-strength {
+            padding: 0.25rem 0.65rem;
+            border-radius: 24px;
+            font-weight: 600;
+        }
+
+        .rel-strength.strength-high {
+            background: #FFEAEA;
+            color: #770E13;
+        }
+
+        .rel-strength.strength-medium {
+            background: #FFF2D4;
+            color: #6B4700;
+        }
+
+        .rel-strength.strength-low {
+            background: #E3F6EB;
+            color: #023430;
+        }
+
+        /* Metrics Tab */
+        .metrics-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .metrics-section h2 {
+            color: #001E2B;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+            text-align: center;
+            overflow: hidden;
+        }
+
+        .metric-value {
+            font-size: clamp(1.2rem, 3.8vw, 3rem);
+            font-weight: 700;
+            color: #00684A;
+            margin-bottom: 0.5rem;
+            line-height: 1.15;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: #5C6C75;
+            font-weight: 500;
+        }
+
+        .metric-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            flex-wrap: wrap;
+            margin-top: 0.25rem;
+        }
+
+        .metric-label-row .metric-label {
+            margin: 0;
+        }
+
+        .metric-help-btn {
+            flex-shrink: 0;
+            width: 1.2rem;
+            height: 1.2rem;
+            padding: 0;
+            border: 1px solid #C1C7C6;
+            border-radius: 50%;
+            background: #FFFFFF;
+            color: #00684A;
+            font-size: 0.65rem;
+            font-weight: 700;
+            font-family: inherit;
+            line-height: 1;
+            cursor: help;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            vertical-align: middle;
+        }
+
+        .metric-help-btn:hover,
+        .metric-help-btn:focus-visible {
+            border-color: #00ED64;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 237, 100, 0.2);
+        }
+
+        .metric-help-stack {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .metric-help-popover {
+            position: fixed;
+            inset: auto;
+            margin: 0;
+            width: max-content;
+            max-width: min(22rem, calc(100vw - 2rem));
+            padding: 0.75rem 1rem;
+            border: 1px solid #E7EEEC;
+            border-radius: 10px;
+            background: #FFFFFF;
+            color: #001E2B;
+            font-size: 0.82rem;
+            font-weight: 400;
+            line-height: 1.45;
+            text-align: left;
+            white-space: normal;
+            word-break: normal;
+            overflow-wrap: anywhere;
+            box-shadow: 0 12px 28px rgba(0, 30, 43, 0.18);
+        }
+
+        .metric-help-popover::backdrop {
+            background: transparent;
+        }
+
+        .th-with-help {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            white-space: nowrap;
+        }
+
+        .data-table th .metric-help-btn {
+            width: 1.05rem;
+            height: 1.05rem;
+            font-size: 0.6rem;
+        }
+
+        .complexity-chart {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+        }
+
+        .complexity-bar {
+            display: flex;
+            height: 60px;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 30, 43, 0.1);
+        }
+
+        .complexity-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .complexity-segment:hover {
+            opacity: 0.9;
+            transform: scaleY(1.05);
+        }
+
+        .complexity-segment.low {
+            background: #13AA52;
+        }
+
+        .complexity-segment.medium {
+            background: #FFB000;
+        }
+
+        .complexity-segment.high {
+            background: #C82228;
+        }
+
+        .bar-chart {
+            background: white;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+        }
+
+        .bar-chart-item {
+            margin-bottom: 1rem;
+        }
+
+        .bar-label {
+            font-size: 0.9rem;
+            color: #5C6C75;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+
+        .bar-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .bar-fill {
+            height: 30px;
+            background: linear-gradient(90deg, #00684A 0%, #00A35C 100%);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+
+        .bar-value {
+            font-weight: 600;
+            color: #001E2B;
+            min-width: 30px;
+        }
+
+        .artifacts-table {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border: 1px solid #E7EEEC;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            padding: 0.75rem;
+            border-bottom: 1px solid #E7EEEC;
+        }
+
+        .table-row:last-child {
+            border-bottom: none;
+        }
+
+        .table-row:hover {
+            background: #F9FBFA;
+        }
+
+        .table-cell {
+            color: #5C6C75;
+        }
+
+        .table-cell:last-child {
+            font-weight: 600;
+            color: #00684A;
+        }
+
+        /* Metric descriptions */
+        .metric-desc {
+            font-size: 0.75rem;
+            color: #89979B;
+            font-style: italic;
+            margin-top: 0.25rem;
+        }
+
+        /* Grade badges */
+        .grade-badge {
+            display: inline-block;
+            padding: 0.3rem 0.75rem;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .grade-green {
+            background: #E3F6EB;
+            color: #023430;
+        }
+
+        .grade-orange {
+            background: #FFF2D4;
+            color: #6B4700;
+        }
+
+        .grade-red {
+            background: #FFEAEA;
+            color: #770E13;
+        }
+
+        /* Grade legend */
+        .grade-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem 1.5rem;
+            margin-bottom: 1rem;
+            padding: 0.875rem 1rem;
+            background: #F9FBFA;
+            border: 1px solid #E7EEEC;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: #5C6C75;
+        }
+        .grade-legend-title {
+            font-weight: 600;
+            color: #001E2B;
+            width: 100%;
+        }
+        .grade-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .grade-legend-item .grade-badge {
+            min-width: 1.6rem;
+            text-align: center;
+        }
+
+        /* Section intro text */
+        .section-intro {
+            color: #5C6C75;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        /* Quality flags table */
+        .quality-flags-table .flag-icon {
+            width: 2rem;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+        .quality-flags-table .flag-label {
+            white-space: nowrap;
+            font-weight: 600;
+            width: 11rem;
+            color: #001E2B;
+        }
+        .quality-flags-table .flag-description {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .quality-flags-table .flag-detail {
+            font-size: 0.8rem;
+            color: #5C6C75;
+        }
+        .quality-flags-table .flag-tip {
+            font-size: 0.8rem;
+            color: #89979B;
+            font-style: italic;
+        }
+        .quality-flag-row.severity-warning td:first-child {
+            border-left: 3px solid #FFB000;
+        }
+        .quality-flag-row.severity-info td:first-child {
+            border-left: 3px solid #2E7FDB;
+        }
+
+        /* Data tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #E7EEEC;
+        }
+
+        .data-table th {
+            background: #F9FBFA;
+            font-weight: 600;
+            color: #5C6C75;
+        }
+
+        .data-table tr:hover {
+            background: #F9FBFA;
+        }
+
+        /* Quality flag rows */
+        .quality-flag-row td:first-child {
+            font-weight: 600;
+            color: #C82228;
+            white-space: nowrap;
+        }
+
+        /* Pipeline domain profiles */
+        .pipeline-domains-section {
+            margin-bottom: 2rem;
+        }
+
+        .pipeline-domains-section h2 {
+            color: #001E2B;
+            margin-bottom: 0.5rem;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .domain-profiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .domain-profile-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border-left: 5px solid #00ED64;
+            border: 1px solid #E7EEEC;
+        }
+
+        .domain-profile-card.grade-border-green { border-left-color: #13AA52; }
+        .domain-profile-card.grade-border-orange { border-left-color: #FFB000; }
+        .domain-profile-card.grade-border-red { border-left-color: #C82228; }
+
+        .domain-profile-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .domain-profile-header h3 {
+            font-size: 1.1rem;
+            color: #001E2B;
+            font-weight: 600;
+        }
+
+        .domain-profile-stats {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            font-size: 0.85rem;
+            color: #5C6C75;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid #E7EEEC;
+        }
+
+        .domain-profile-entities {
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            color: #5C6C75;
+        }
+
+        .domain-profile-detail {
+            font-size: 0.85rem;
+            color: #89979B;
+            margin-bottom: 0.25rem;
+        }
+
+        /* Entity tags */
+        .entity-tag {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            margin: 0.15rem 0.25rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            background: #F9FBFA;
+            color: #5C6C75;
+            border: 1px solid #E7EEEC;
+            font-weight: 500;
+        }
+
+        .entity-tag.core {
+            background: #E3F6EB;
+            color: #023430;
+            border-color: #B8E6CC;
+            font-weight: 600;
+        }
+
+        .entity-tag.supporting {
+            background: #FFF2D4;
+            color: #6B4700;
+            border-color: #FFE1A1;
+        }
+
+        .entity-tag.peripheral {
+            background: #F3EBFE;
+            color: #4A2B75;
+            border-color: #DABAFF;
+        }
+
+        /* Recommended Boundaries tab */
+        .recommended-layout {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .rec-intro-section { margin-bottom: 1.5rem; }
+        .rec-comparison { margin-bottom: 2rem; }
+        .rec-comparison-text { margin-top: 1rem; }
+        .rec-comparison-text p { color: #5C6C75; line-height: 1.7; }
+        .rec-contexts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+        .rec-umbrella-card {
+            background: #F9FBFA;
+            border: 1px solid #C1D8D0;
+            border-radius: 16px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.06);
+        }
+        .rec-umbrella-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+        .rec-umbrella-header h4 {
+            color: #001E2B;
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0;
+        }
+        .rec-umbrella-count {
+            color: #00684A;
+            background: #E3FCF7;
+            border: 1px solid #71D4B5;
+            border-radius: 999px;
+            padding: 0.25rem 0.65rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+        .rec-umbrella-rationale {
+            color: #5C6C75;
+            margin: 0 0 0.85rem 0;
+            font-size: 0.9rem;
+        }
+        .rec-umbrella-children {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.9rem;
+        }
+        .rec-umbrella-children .rec-context-card {
+            box-shadow: none;
+        }
+        .rec-context-card {
+            background: white;
+            padding: 1.25rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 30, 43, 0.08);
+            border-left: 5px solid #00ED64;
+            border: 1px solid #E7EEEC;
+        }
+        .rec-context-card.grade-border-green { border-left-color: #13AA52; }
+        .rec-context-card.grade-border-orange { border-left-color: #FFB000; }
+        .rec-context-card.grade-border-red   { border-left-color: #C82228; }
+        .rec-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .rec-card-header h3 { font-size: 1.1rem; color: #001E2B; font-weight: 600; }
+        .rec-card-badges { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+        .rec-cohesion-badge {
+            display: inline-block;
+            padding: 0.3rem 0.75rem;
+            border-radius: 24px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            background: #F9FBFA;
+            color: #5C6C75;
+            border: 1px solid #E7EEEC;
+        }
+        .rec-capability {
+            color: #5C6C75;
+            font-size: 0.95rem;
+            margin-bottom: 0.5rem;
+        }
+        .rec-rationale {
+            color: #5C6C75;
+            font-size: 0.85rem;
+            font-style: italic;
+            margin-bottom: 0.75rem;
+            padding: 0.65rem 0.85rem;
+            background: #F9FBFA;
+            border-radius: 8px;
+            border: 1px solid #E7EEEC;
+        }
+        .rec-entities-details,
+        .rec-entities-inline {
+            font-size: 0.85rem;
+            color: #5C6C75;
+            margin-bottom: 0.5rem;
+        }
+        .rec-entities-details summary {
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: baseline;
+            gap: 0.4rem;
+            padding: 0.4rem 0;
+        }
+        .rec-entities-details summary::-webkit-details-marker { display: none; }
+        .rec-entities-details summary::before {
+            content: '▶';
+            font-size: 0.65rem;
+            color: #89979B;
+            transition: transform 0.2s;
+            flex-shrink: 0;
+        }
+        .rec-entities-details[open] summary::before {
+            transform: rotate(90deg);
+        }
+        .rec-entity-preview {
+            color: #89979B;
+            font-size: 0.8rem;
+            margin-left: 0.25rem;
+        }
+        .rec-entities-details[open] .rec-entity-preview { display: none; }
+        .rec-entity-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.4rem;
+        }
+        .rec-entity-tag {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: #F9FBFA;
+            color: #5C6C75;
+            border: 1px solid #E7EEEC;
+        }
+        .rec-aggregates {
+            font-size: 0.85rem;
+            color: #5C6C75;
+        }
+        .evidence-badge {
+            display: inline-block;
+            padding: 0.3rem 0.75rem;
+            border-radius: 24px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .evidence-green { background: #E3FCF7; color: #00684A; border: 1px solid #71D4B5; }
+        .evidence-orange { background: #FEF7DB; color: #944F01; border: 1px solid #F9C73E; }
+        .evidence-blue { background: #E1F7FE; color: #006DB0; border: 1px solid #7EC8E8; }
+        .evidence-gray { background: #F9FBFA; color: #5C6C75; border: 1px solid #E7EEEC; }
+        .rec-table-tag {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+            background: #FEF7DB;
+            color: #944F01;
+            border: 1px solid #F9C73E;
+        }
+        .rec-table-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.4rem;
+        }
+        .table-pct {
+            font-weight: 600;
+            color: #00684A;
+            font-family: inherit;
+        }
+        .dashboard-footer {
+            text-align: center;
+            padding: 1rem 2rem;
+            background: var(--card-bg, #FFFFFF);
+            border-top: 1px solid var(--border, #E7EEEC);
+            color: #5C6C75;
+            font-size: 0.78rem;
+            font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+        }
+        .footer-meta { opacity: 0.8; }
+        .principles-grid {
+            display: flex; flex-wrap: wrap; gap: 0.75rem;
+        }
+        .principle-pill {
+            background: var(--bg-light, #F9FBFA);
+            border: 1px solid var(--border, #E7EEEC);
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            font-size: 0.88rem;
+            flex: 1 1 calc(50% - 0.75rem);
+            min-width: 250px;
+        }
+        .rec-tables-inline, .rec-tables-details {
+            margin-top: 0.5rem;
+        }
+        .rec-context-evidence {
+            font-size: 0.82rem;
+            color: #5C6C75;
+            margin-top: 0.5rem;
+            padding: 0.5rem 0.75rem;
+            background: #E1F7FE;
+            border-radius: 6px;
+            border: 1px solid #7EC8E8;
+        }
+        .context-meta-list {
+            margin-top: 0.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
+        .context-meta-item {
+            background: #F9FBFA;
+            border: 1px solid #E7EEEC;
+            border-radius: 8px;
+            padding: 0.55rem 0.7rem;
+        }
+        .context-meta-header {
+            font-size: 0.85rem;
+            color: #5C6C75;
+            margin-bottom: 0.3rem;
+        }
+        .context-meta-desc {
+            font-size: 0.82rem;
+            color: #5C6C75;
+            margin-bottom: 0.35rem;
+            line-height: 1.45;
+        }
+        .context-meta-classes {
+            margin-bottom: 0;
+        }
+        .rec-rationale-section { margin-top: 2rem; }
+        .rec-rationale-section p { color: #5C6C75; line-height: 1.7; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .contexts-layout {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+
+            .contexts-sidebar {
+                height: 400px;
+            }
+
+            .pros-cons-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .header-meta {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .dashboard-header {
+                padding: 1.5rem 1rem;
+            }
+
+            .header-title {
+                flex-direction: column;
+                gap: 0.75rem;
+            }
+
+            .mongodb-logo {
+                height: 28px;
+                width: auto;
+            }
+
+            .header-content h1 {
+                font-size: 1.5rem;
+            }
+
+            .header-meta {
+                gap: 1rem;
+                font-size: 0.9rem;
+            }
+
+            .meta-icon {
+                font-size: 24px;
+            }
+
+            .tab-button {
+                padding: 1rem 1.25rem;
+                font-size: 0.95rem;
+            }
+
+            .tab-icon {
+                font-size: 24px;
+            }
+        }
+
+        .subdomain-badge {
+            display: inline-block;
+            padding: 0.2em 0.6em;
+            margin-left: 0.3em;
+            border-radius: 0.6em;
+            font-size: 0.75em;
+            font-weight: 600;
+            color: #fff;
+        }
+        .subdomain-core { background: #2563eb; }
+        .subdomain-supporting { background: #059669; }
+        .subdomain-generic { background: #6b7280; }
+        .subdomain-cohesive-mechanism { background: #7c3aed; }
+        .phase4-annotation {
+            display: inline-block;
+            margin-left: 0.4em;
+            font-style: italic;
+            font-size: 0.85em;
+            color: #6b7280;
+        }
+        .rec-ul-chips {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4em;
+            margin: 0.5em 0 0.6em 0;
+            font-size: 0.9em;
+        }
+        .rec-ul-chip {
+            display: inline-block;
+            padding: 0.15em 0.55em;
+            border-radius: 0.5em;
+            background: #eef2ff;
+            color: #3730a3;
+            font-size: 0.85em;
+        }
+    </style>
+</head>
+<body>
+    
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div class="header-title">
+                <img src="https://webimages.mongodb.com/_com_assets/cms/kuyjf3vea2hg34taa-horizontal_default_slate_blue.svg?auto=format%252Ccompress"
+                     class="mongodb-logo"
+                     alt="MongoDB logo"
+                     width="126"
+                     height="32">
+                <h1>Domainification Analysis Dashboard</h1>
+            </div>
+            <div class="header-meta">
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">calendar_today</span>
+                    2026-07-03 05:54:11
+                </span>
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">psychology</span>
+                    AI-Powered
+                </span>
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">layers</span>
+                    Current State + Structural Recommendations
+                </span>
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">dataset</span>
+                    34 Entities
+                </span>
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">hub</span>
+                    362 Relationships
+                </span>
+                <span class="meta-item">
+                    <span class="material-icons meta-icon">account_tree</span>
+                    5 Contexts
+                </span>
+            </div>
+        </div>
+    </header>
+    
+    <nav class="tab-nav">
+        <button class="tab-button active" data-tab="overview">
+            <span class="material-icons tab-icon">dashboard</span>
+            Overview
+        </button>
+        <button class="tab-button" data-tab="contexts">
+            <span class="material-icons tab-icon">account_tree</span>
+            Current-State Contexts
+        </button>
+        <button class="tab-button" data-tab="proposals">
+            <span class="material-icons tab-icon">architecture</span>
+            Proposals
+        </button>
+        <button class="tab-button" data-tab="roadmap">
+            <span class="material-icons tab-icon">map</span>
+            Roadmap
+        </button>
+        <button class="tab-button" data-tab="relationships">
+            <span class="material-icons tab-icon">device_hub</span>
+            Relationships
+        </button>
+        <button class="tab-button" data-tab="recommended">
+            <span class="material-icons tab-icon">star</span>
+            Recommended Contexts
+        </button>
+        <button class="tab-button" data-tab="metrics">
+            <span class="material-icons tab-icon">analytics</span>
+            Metrics
+        </button>
+    </nav>
+    
+    <main class="dashboard-content">
+        
+        <div class="tab-content active" id="overview">
+            <section class="overview-section">
+                <h2>Executive Summary</h2>
+                <div class="card">
+                    <p>This analysis discovered <strong>12 current-state bounded contexts</strong> and recommends consolidating them into <strong>5 target bounded contexts</strong>.</p>
+                </div>
+            </section>
+
+            <section class="overview-section">
+                <h2>Artifacts Analyzed</h2>
+                <div class="artifacts-grid">
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">description</span>
+                        </div>
+                        <div class="artifact-count">1</div>
+                        <div class="artifact-label">JSON Files</div>
+                    </div>
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">storage</span>
+                        </div>
+                        <div class="artifact-count">2</div>
+                        <div class="artifact-label">DDL Files</div>
+                    </div>
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">account_tree</span>
+                        </div>
+                        <div class="artifact-count">1</div>
+                        <div class="artifact-label">Neo4j Files</div>
+                    </div>
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">grid_view</span>
+                        </div>
+                        <div class="artifact-count">0</div>
+                        <div class="artifact-label">Diagrams</div>
+                    </div>
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">article</span>
+                        </div>
+                        <div class="artifact-count">0</div>
+                        <div class="artifact-label">Documents</div>
+                    </div>
+                    <div class="artifact-card">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">auto_stories</span>
+                        </div>
+                        <div class="artifact-count">11</div>
+                        <div class="artifact-label">Knowledge Base</div>
+                    </div>
+                    <div class="artifact-card highlight">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">data_object</span>
+                        </div>
+                        <div class="artifact-count">34</div>
+                        <div class="artifact-label">Entities</div>
+                    </div>
+                    <div class="artifact-card highlight">
+                        <div class="artifact-icon">
+                            <span class="material-icons" style="font-size: 48px;">hub</span>
+                        </div>
+                        <div class="artifact-count">362</div>
+                        <div class="artifact-label">Relationships</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="overview-section">
+                <h2>Analysis Summary</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">5</div>
+                        <div class="metric-label-row"><span class="metric-label">Recommended Bounded Contexts</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-1" title="Contexts proposed as target boundaries for modularizing the monolith." aria-label="Contexts proposed as target boundaries for modularizing the monolith."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-1" popover class="metric-help-popover" role="tooltip">Contexts proposed as target boundaries for modularizing the monolith.</div></span></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">34</div>
+                        <div class="metric-label-row"><span class="metric-label">Classes Assigned</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-2" title="Classes directly assigned across recommended contexts (coverage)." aria-label="Classes directly assigned across recommended contexts (coverage)."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-2" popover class="metric-help-popover" role="tooltip">Classes directly assigned across recommended contexts (coverage).</div></span></div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">0</div>
+                        <div class="metric-label-row"><span class="metric-label">Tables Attached</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-3" title="Tables linked to recommended contexts from schema or inference." aria-label="Tables linked to recommended contexts from schema or inference."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-3" popover class="metric-help-popover" role="tooltip">Tables linked to recommended contexts from schema or inference.</div></span></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="overview-section">
+                <h2>Key Insights</h2>
+                <div class="card">
+                    <ul class="insights-list">
+                        <li>The system is a financial revenue guidance/forecasting platform with a deeply hierarchical data model (Entity→SBU→Account→Project→Opportunity). This parent-child pattern repeats across nearly every bounded context, creating significant shared structural coupling that will make decomposition challenging without a shared organizational hierarchy service.</li><li>The prevalence of parent-child entity pairs (e.g., FinalContractedRevenue_parent/child, Account_Adjustments_Parent/Child, FinalHighProb_Parent/Child) suggests a denormalized reporting structure optimized for roll-up aggregation. Breaking this apart requires careful consideration of where aggregation logic lives and whether eventual consistency is acceptable for financial reporting.</li><li>Access control and role management (ROLE_MASTER, MASTER_ACCESS, SBU_PL_Commit_User_Details) are tightly woven into the submission and sign-off workflows. This cross-cutting concern touches nearly every bounded context, making it a strong candidate for extraction as a shared service or anti-corruption layer early in any decomposition effort.</li><li>The system appears to be a stored-procedure-heavy monolith (evidenced by Procedure_Execution_Time_Capture, ProcedureDatabaseNode, QueryNode entities). This suggests business logic lives in the database layer rather than application code, which significantly increases the difficulty of extraction since bounded context boundaries likely cross stored procedure boundaries.</li><li>The Reporting Period & Cycle Configuration context acts as a temporal backbone for the entire system—all guidance data is scoped to specific periods and cycles. This shared temporal model creates implicit coupling between all contexts and should be treated as a shared kernel with strict change management, as modifications ripple across the entire platform.</li>
+                    </ul>
+                </div>
+            </section>
+
+            
+            <section class="overview-section">
+                <h2>Recommendations</h2>
+                
+                <div class="card" style="margin-bottom: 1.25rem;">
+                    <h3 style="margin-top:0;">Recommended Approach</h3>
+                    <p>The Hybrid Domain-Platform Decomposition (Proposal 3) is recommended for this system. The rationale is threefold: (1) The stored-procedure-heavy monolith with deeply coupled parent-child hierarchies makes a full domain-centric decomposition (Proposal 1) extremely risky—the 11-service target is operationally ambitious and the cross-service aggregation problem is severe for financial accuracy requirements. (2) A pure layer-based approach (Proposal 2) fails to deliver the independent deployability and team autonomy benefits that justify the migration effort, and risks creating a distributed monolith. (3) The hybrid approach follows Fowler's 'coarse-grained first' strategy—starting with 6 services that can be further decomposed as boundaries stabilize. It explicitly addresses the three hardest challenges identified in the key insights: the shared organizational hierarchy (Platform: Organization & Configuration Foundation), the cross-cutting access control (Platform: Identity, Access & Collaboration), and the stored-procedure business logic (progressively rewritten into the three domain services). The natural data flow of Inputs → Adjustments → Final Guidance maps cleanly to an event-driven architecture while keeping aggregation logic within service boundaries where possible. This approach is achievable with a realistic team size and provides a clear path to finer-grained decomposition in the future.</p>
+                </div>
+                
+                
+                <div class="card" style="margin-bottom: 1.25rem;">
+                    <h3 style="margin-top:0;">Key Principles</h3>
+                    <div class="principles-grid"><div class="principle-pill"><strong>High Cohesion, Low Coupling:</strong> Keep related functionality together, minimize dependencies</div><div class="principle-pill"><strong>Bounded Contexts:</strong> Define clear boundaries with explicit interfaces</div><div class="principle-pill"><strong>Shared Kernel:</strong> Identify truly shared components (avoid over-sharing)</div><div class="principle-pill"><strong>Anti-Corruption Layer:</strong> Protect new modules from legacy complexity</div><div class="principle-pill"><strong>Event-Driven Communication:</strong> Use events for loose coupling between modules</div><div class="principle-pill"><strong>Database per Module:</strong> Consider separate schemas or databases for true isolation</div></div>
+                </div>
+                
+                <div class="card">
+                    <h3 style="margin-top:0;">Next Steps</h3>
+                    <ol class="insights-list"><li>Review and validate the proposed bounded contexts with domain experts</li><li>Create a dependency map to identify coupling points</li><li>Prioritize modules for extraction (start with least coupled)</li><li>Define module APIs and contracts</li><li>Implement strangler fig pattern for gradual migration</li><li>Set up monitoring and observability for module boundaries</li></ol>
+                </div>
+            </section>
+        </div>
+        
+        <div class="tab-content" id="contexts">
+            <div class="contexts-layout">
+                <div class="contexts-sidebar">
+                    <div class="sidebar-header">
+                        <h2>Current-State Bounded Contexts (12)</h2>
+                        <div class="filter-controls">
+                            <label for="complexity-filter">Filter:</label>
+                            <select id="complexity-filter">
+                                <option value="all">All Complexities</option>
+                                <option value="complexity-low">Low</option>
+                                <option value="complexity-medium">Medium</option>
+                                <option value="complexity-high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="context-list">
+                        
+                <div class="context-list-item complexity-high" data-context="Revenue-Guidance-Forecasting">
+                    <div class="context-header">
+                        <h3>Revenue Guidance & Forecasting</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-high">high</span></div>
+                    </div>
+                    <p class="context-capability">Revenue forecasting and guidance submission for contracted, high-probability, and milestone-based revenue streams</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_FinalContractedRevenue_child, DP_Guidance_FinalContractedRevenue_parent, DP_Guidance_FinalHighProb_Child, DP_Guidance_FinalHighProb_Parent, DP_Guidance_MileStone_Revenue ... (+1 more)</p>
+                </div>
+                <div class="context-list-item complexity-high" data-context="Project-Estimation-Adjustments">
+                    <div class="context-header">
+                        <h3>Project Estimation & Adjustments</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-high">high</span></div>
+                    </div>
+                    <p class="context-capability">Project-level estimation, adjustment tracking, and revenue guidance derivation from project data</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_Project_Default_Estimate_Drive, DP_Guidance_Project_Modified_Estimate_Drive, DP_Guidance_Project_Adjustments_Child, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Project_Revenue_Guidance_Drive</p>
+                </div>
+                <div class="context-list-item complexity-medium" data-context="Account-Adjustments-Sign-Off">
+                    <div class="context-header">
+                        <h3>Account Adjustments & Sign-Off</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-medium">medium</span></div>
+                    </div>
+                    <p class="context-capability">Account-level revenue adjustments, submission status tracking, and contract revenue sign-off governance</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_Account_Adjustments_Child, DP_Guidance_Account_Adjustments_Parent, DP_Guidance_Account_Submit_Status, Account_Sign_Off_Contract_Revenue_Status</p>
+                </div>
+                <div class="context-list-item complexity-medium" data-context="Opportunity-Pipeline">
+                    <div class="context-header">
+                        <h3>Opportunity Pipeline</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-medium">medium</span></div>
+                    </div>
+                    <p class="context-capability">Opportunity pipeline management feeding into revenue guidance and forecasting</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_Opportunity_Parent_Drive, DP_Guidance_Opportunity_Child_Drive</p>
+                </div>
+                <div class="context-list-item complexity-medium" data-context="Organizational-Hierarchy-Entity-Management">
+                    <div class="context-header">
+                        <h3>Organizational Hierarchy & Entity Management</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-medium">medium</span></div>
+                    </div>
+                    <p class="context-capability">Organizational structure management including SBU and entity hierarchies that frame all guidance data</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_Entity_Parent, DP_Guidance_Entity_Child, SBU_Master</p>
+                </div>
+                <div class="context-list-item complexity-medium" data-context="Access-Control-Role-Management">
+                    <div class="context-header">
+                        <h3>Access Control & Role Management</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-medium">medium</span></div>
+                    </div>
+                    <p class="context-capability">User authorization, role management, and P&L commit-level access control for guidance submissions</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_GUIDANCE_ROLE_MASTER, DP_GUIDANCE_MASTER_ACCESS, DP_Guidance_SBU_PL_Commit_User_Details</p>
+                </div>
+                <div class="context-list-item complexity-low" data-context="Team-Collaboration">
+                    <div class="context-header">
+                        <h3>Team & Collaboration</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-low">low</span></div>
+                    </div>
+                    <p class="context-capability">Team composition management and collaborative display configurations for P&L and CBO stakeholders</p>
+                    <p class="context-entities"><strong>Entities:</strong> Guidance_Team_Members, Guidance_PL_CBO_Display_Details</p>
+                </div>
+                <div class="context-list-item complexity-medium" data-context="Actuals-Billed-Hours">
+                    <div class="context-header">
+                        <h3>Actuals & Billed Hours</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-medium">medium</span></div>
+                    </div>
+                    <p class="context-capability">Recording and providing actual financial performance and utilization data as inputs to guidance processes</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Actuals, DP_Guidance_BilledHours</p>
+                </div>
+                <div class="context-list-item complexity-low" data-context="Reporting-Period-Cycle-Configuration">
+                    <div class="context-header">
+                        <h3>Reporting Period & Cycle Configuration</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-low">low</span></div>
+                    </div>
+                    <p class="context-capability">Configuration of reporting cycles, period definitions, and system-wide guidance settings</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_App_CurrentReportingPeriodDetails, MonthsOfCycle, DP_Guidance_Settings</p>
+                </div>
+                <div class="context-list-item complexity-low" data-context="Reference-Data-Adjustments-Master">
+                    <div class="context-header">
+                        <h3>Reference Data & Adjustments Master</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-low">low</span></div>
+                    </div>
+                    <p class="context-capability">Master data management for adjustment categories and standardized data modification rules</p>
+                    <p class="context-entities"><strong>Entities:</strong> Adjustment_Master, Modified_Std_OnOff_Data</p>
+                </div>
+                <div class="context-list-item complexity-low" data-context="Comments-Annotations">
+                    <div class="context-header">
+                        <h3>Comments & Annotations</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-low">low</span></div>
+                    </div>
+                    <p class="context-capability">Contextual commenting and annotation on guidance data for collaboration and audit</p>
+                    <p class="context-entities"><strong>Entities:</strong> DP_Guidance_Comments</p>
+                </div>
+                <div class="context-list-item complexity-low" data-context="System-Operations-Monitoring">
+                    <div class="context-header">
+                        <h3>System Operations & Monitoring</h3>
+                        <div class="context-badges"><span class="complexity-badge complexity-low">low</span></div>
+                    </div>
+                    <p class="context-capability">Operational monitoring, performance tracking, and system metadata management for the guidance platform</p>
+                    <p class="context-entities"><strong>Entities:</strong> Procedure_Execution_Time_Capture, SimpleDatabaseNode, QueryNode, ProcedureDatabaseNode</p>
+                </div>
+                    </div>
+                </div>
+                <div class="contexts-detail" id="context-detail">
+                    <div class="placeholder">
+                        <p>Select a bounded context to view details</p>
+                    </div>
+                    
+            <div class="context-detail-content" id="ctx-detail-Revenue-Guidance-Forecasting" style="display:none">
+                <h2>Revenue Guidance &amp; Forecasting</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-high">high</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Revenue forecasting and guidance submission for contracted, high-probability, and milestone-based revenue streams</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Core context handling revenue guidance submissions, including contracted revenue, high-probability revenue, and milestone-based revenue forecasting across reporting periods.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (6)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_FinalContractedRevenue_child</li><li>DP_Guidance_FinalContractedRevenue_parent</li><li>DP_Guidance_FinalHighProb_Child</li><li>DP_Guidance_FinalHighProb_Parent</li><li>DP_Guidance_MileStone_Revenue</li><li>DP_Guidance_PRRRevenue</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Project-Estimation-Adjustments" style="display:none">
+                <h2>Project Estimation &amp; Adjustments</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-high">high</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Project-level estimation, adjustment tracking, and revenue guidance derivation from project data</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Handles project-level revenue estimates (default and modified), project adjustments, and project revenue guidance driving the overall forecast.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (5)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_Project_Default_Estimate_Drive</li><li>DP_Guidance_Project_Modified_Estimate_Drive</li><li>DP_Guidance_Project_Adjustments_Child</li><li>DP_Guidance_Project_Adjustments_Parent</li><li>DP_Guidance_Project_Revenue_Guidance_Drive</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Account-Adjustments-Sign-Off" style="display:none">
+                <h2>Account Adjustments &amp; Sign-Off</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-medium">medium</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Account-level revenue adjustments, submission status tracking, and contract revenue sign-off governance</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Manages account-level adjustments to revenue guidance and the sign-off/approval workflow for contracted revenue at the account level.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (4)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_Account_Adjustments_Child</li><li>DP_Guidance_Account_Adjustments_Parent</li><li>DP_Guidance_Account_Submit_Status</li><li>Account_Sign_Off_Contract_Revenue_Status</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Opportunity-Pipeline" style="display:none">
+                <h2>Opportunity Pipeline</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-medium">medium</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Opportunity pipeline management feeding into revenue guidance and forecasting</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Tracks opportunity-level data that drives revenue guidance, including parent opportunity groupings and child opportunity details.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (2)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_Opportunity_Parent_Drive</li><li>DP_Guidance_Opportunity_Child_Drive</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Organizational-Hierarchy-Entity-Management" style="display:none">
+                <h2>Organizational Hierarchy &amp; Entity Management</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-medium">medium</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Organizational structure management including SBU and entity hierarchies that frame all guidance data</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Manages the organizational entity hierarchy (parent-child relationships), SBU master data, and entity-level guidance structures.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (3)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_Entity_Parent</li><li>DP_Guidance_Entity_Child</li><li>SBU_Master</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Access-Control-Role-Management" style="display:none">
+                <h2>Access Control &amp; Role Management</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-medium">medium</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>User authorization, role management, and P&amp;L commit-level access control for guidance submissions</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Handles role-based access control, master access permissions, and user-level authorization for the guidance platform.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (3)</h3>
+                    <ul class="entities-list"><li>DP_GUIDANCE_ROLE_MASTER</li><li>DP_GUIDANCE_MASTER_ACCESS</li><li>DP_Guidance_SBU_PL_Commit_User_Details</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Team-Collaboration" style="display:none">
+                <h2>Team &amp; Collaboration</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-low">low</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Team composition management and collaborative display configurations for P&amp;L and CBO stakeholders</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Manages guidance team membership, P&amp;L/CBO display details for team views, and collaboration metadata.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (2)</h3>
+                    <ul class="entities-list"><li>Guidance_Team_Members</li><li>Guidance_PL_CBO_Display_Details</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Actuals-Billed-Hours" style="display:none">
+                <h2>Actuals &amp; Billed Hours</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-medium">medium</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Recording and providing actual financial performance and utilization data as inputs to guidance processes</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Captures actual revenue data and billed hours that serve as baseline comparisons for guidance and forecasting.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (2)</h3>
+                    <ul class="entities-list"><li>DP_Actuals</li><li>DP_Guidance_BilledHours</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Reporting-Period-Cycle-Configuration" style="display:none">
+                <h2>Reporting Period &amp; Cycle Configuration</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-low">low</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Configuration of reporting cycles, period definitions, and system-wide guidance settings</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Manages the current reporting period, months of cycle definitions, and application-level settings that govern guidance timing and behavior.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (3)</h3>
+                    <ul class="entities-list"><li>DP_App_CurrentReportingPeriodDetails</li><li>MonthsOfCycle</li><li>DP_Guidance_Settings</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Reference-Data-Adjustments-Master" style="display:none">
+                <h2>Reference Data &amp; Adjustments Master</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-low">low</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Master data management for adjustment categories and standardized data modification rules</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Maintains reference/master data for adjustment types, standard on/off data modifications, and other lookup data used across the system.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (2)</h3>
+                    <ul class="entities-list"><li>Adjustment_Master</li><li>Modified_Std_OnOff_Data</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-Comments-Annotations" style="display:none">
+                <h2>Comments &amp; Annotations</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-low">low</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Contextual commenting and annotation on guidance data for collaboration and audit</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Handles user comments and annotations attached to guidance entries for audit trail and collaboration purposes.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (1)</h3>
+                    <ul class="entities-list"><li>DP_Guidance_Comments</li></ul>
+                </div>
+                
+                
+            </div>
+            <div class="context-detail-content" id="ctx-detail-System-Operations-Monitoring" style="display:none">
+                <h2>System Operations &amp; Monitoring</h2>
+                <div class="context-meta">
+                    <span class="complexity-badge complexity-low">low</span>
+                </div>
+                <div class="detail-section">
+                    <h3>Business Capability</h3>
+                    <p>Operational monitoring, performance tracking, and system metadata management for the guidance platform</p>
+                </div>
+                <div class="detail-section">
+                    <h3>Description</h3>
+                    <p>Captures procedure execution times, query node definitions, and database node metadata for operational monitoring and performance tracking.</p>
+                </div>
+                
+                
+                <div class="detail-section">
+                    <h3>Entities (4)</h3>
+                    <ul class="entities-list"><li>Procedure_Execution_Time_Capture</li><li>SimpleDatabaseNode</li><li>QueryNode</li><li>ProcedureDatabaseNode</li></ul>
+                </div>
+                
+                
+            </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="proposals">
+            <div class="proposals-container">
+                
+                <div class="proposal-card">
+                    <div class="proposal-header">
+                        <h3>Proposal 1: Domain-Centric Decomposition</h3>
+                        <div class="proposal-badges">
+                            <span class="badge complexity-high">Complexity: High</span>
+                            <span class="badge risk-high">Risk: High</span>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Approach</h4>
+                        <p>domain-centric</p>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Recommended Modules</h4>
+                        <div class="modules-grid">
+                            
+                    <div class="module-card">
+                        <h4>Revenue Guidance Core Service Module</h4>
+                        <p><strong>Responsibility:</strong> Handles the core revenue guidance submissions including contracted revenue, high-probability revenue, milestone-based revenue, and PRR revenue. Performs roll-up aggregations and produces the final guidance figures per reporting period.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_FinalContractedRevenue_child, DP_Guidance_FinalContractedRevenue_parent, DP_Guidance_FinalHighProb_Child, DP_Guidance_FinalHighProb_Parent, DP_Guidance_MileStone_Revenue</p>
+                        <p><strong>APIs:</strong> GET /guidance/{period}/contracted-revenue, GET /guidance/{period}/high-probability, POST /guidance/{period}/submit</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Project Estimation & Adjustments Service Module</h4>
+                        <p><strong>Responsibility:</strong> Manages project-level revenue estimates (default and modified), project adjustments, and project revenue guidance drivers. Publishes project-level estimates to the Revenue Guidance Core for aggregation.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Project_Default_Estimate_Drive, DP_Guidance_Project_Modified_Estimate_Drive, DP_Guidance_Project_Adjustments_Child, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Project_Revenue_Guidance_Drive</p>
+                        <p><strong>APIs:</strong> GET /projects/{projectId}/estimates, PUT /projects/{projectId}/estimates/modify, POST /projects/{projectId}/adjustments</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Account Adjustments & Sign-Off Service Module</h4>
+                        <p><strong>Responsibility:</strong> Manages account-level adjustments to revenue guidance and the sign-off/approval workflow for contracted revenue. Enforces approval chains and publishes signed-off figures to Revenue Guidance Core.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Account_Adjustments_Child, DP_Guidance_Account_Adjustments_Parent, DP_Guidance_Account_Submit_Status, Account_Sign_Off_Contract_Revenue_Status</p>
+                        <p><strong>APIs:</strong> POST /accounts/{accountId}/adjustments, GET /accounts/{accountId}/adjustments, POST /accounts/{accountId}/sign-off</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Opportunity Pipeline Service Module</h4>
+                        <p><strong>Responsibility:</strong> Tracks opportunity-level data that drives revenue guidance, including parent opportunity groupings and child opportunity details. Feeds opportunity-based revenue projections into the guidance pipeline.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Opportunity_Parent_Drive, DP_Guidance_Opportunity_Child_Drive</p>
+                        <p><strong>APIs:</strong> GET /opportunities/{opportunityId}, GET /opportunities/by-account/{accountId}, POST /opportunities/{opportunityId}/update-drive</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Organizational Hierarchy Service Module</h4>
+                        <p><strong>Responsibility:</strong> Manages the organizational entity hierarchy (Entity→SBU→Account→Project), SBU master data, and entity-level guidance structures. Acts as the shared kernel providing organizational context to all other services.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Entity_Parent, DP_Guidance_Entity_Child, SBU_Master</p>
+                        <p><strong>APIs:</strong> GET /entities/{entityId}, GET /entities/{entityId}/children, GET /entities/hierarchy</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Identity & Access Control Service Module</h4>
+                        <p><strong>Responsibility:</strong> Handles role-based access control, master access permissions, user-level authorization, and SBU/P&L commit user details. Provides authorization decisions to all other services.</p>
+                        <p><strong>Entities:</strong> DP_GUIDANCE_ROLE_MASTER, DP_GUIDANCE_MASTER_ACCESS, DP_Guidance_SBU_PL_Commit_User_Details</p>
+                        <p><strong>APIs:</strong> GET /auth/users/{userId}/roles, GET /auth/users/{userId}/permissions, POST /auth/roles</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Team & Collaboration Service Module</h4>
+                        <p><strong>Responsibility:</strong> Manages guidance team membership, P&L/CBO display details for team views, and collaboration metadata including comments and annotations.</p>
+                        <p><strong>Entities:</strong> Guidance_Team_Members, Guidance_PL_CBO_Display_Details, DP_Guidance_Comments</p>
+                        <p><strong>APIs:</strong> GET /teams/{teamId}/members, POST /teams/{teamId}/members, GET /teams/pl-cbo-display/{entityId}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Actuals & Billed Hours Service Module</h4>
+                        <p><strong>Responsibility:</strong> Captures actual revenue data and billed hours that serve as baseline comparisons for guidance and forecasting. Provides historical actuals for variance analysis.</p>
+                        <p><strong>Entities:</strong> DP_Actuals, DP_Guidance_BilledHours</p>
+                        <p><strong>APIs:</strong> GET /actuals/{period}/{entityId}, GET /actuals/billed-hours/{projectId}, GET /actuals/variance/{period}/{entityId}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Reporting Period & Configuration Service Module</h4>
+                        <p><strong>Responsibility:</strong> Manages the current reporting period, months of cycle definitions, and application-level settings that govern guidance timing and behavior. Acts as the temporal backbone for the entire system.</p>
+                        <p><strong>Entities:</strong> DP_App_CurrentReportingPeriodDetails, MonthsOfCycle, DP_Guidance_Settings</p>
+                        <p><strong>APIs:</strong> GET /config/current-period, GET /config/cycles, GET /config/settings</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Reference Data Service Module</h4>
+                        <p><strong>Responsibility:</strong> Maintains reference/master data for adjustment types, standard on/off data modifications, and other lookup data used across the system.</p>
+                        <p><strong>Entities:</strong> Adjustment_Master, Modified_Std_OnOff_Data</p>
+                        <p><strong>APIs:</strong> GET /reference/adjustment-types, GET /reference/std-onoff-data, PUT /reference/adjustment-types/{id}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>System Operations & Monitoring Service Module</h4>
+                        <p><strong>Responsibility:</strong> Captures procedure execution times, query node definitions, and database node metadata for operational monitoring, performance tracking, and observability.</p>
+                        <p><strong>Entities:</strong> Procedure_Execution_Time_Capture, SimpleDatabaseNode, QueryNode, ProcedureDatabaseNode</p>
+                        <p><strong>APIs:</strong> GET /ops/execution-times, GET /ops/slow-queries, POST /ops/execution-log</p>
+                    </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <div class="pros-cons-grid">
+                            <div class="pros-section">
+                                <h4>✅ Pros</h4>
+                                <ul><li class="pro-item">✅ Aligns perfectly with identified bounded contexts ensuring each service has a clear domain responsibility and ubiquitous language</li><li class="pro-item">✅ Enables independent deployment of each domain service—changes to Project Estimation don't require redeploying Revenue Guidance Core</li><li class="pro-item">✅ Shared kernel services (Organizational Hierarchy, Reporting Period) are explicitly identified and managed with strict contracts</li><li class="pro-item">✅ Customer-supplier relationships map cleanly to event-driven integration patterns (e.g., Project Estimation publishes estimates, Revenue Guidance consumes them)</li><li class="pro-item">✅ Teams can be organized around business capabilities (forecasting team, project estimation team, platform team) matching Conway's Law</li><li class="pro-item">✅ Each service owns its data, enabling polyglot persistence where appropriate (e.g., time-series store for Actuals, document store for Comments)</li></ul>
+                            </div>
+                            <div class="cons-section">
+                                <h4>⚠️ Cons</h4>
+                                <ul><li class="con-item">⚠️ High number of services (11) creates significant operational overhead for a system that may not have the team size to support it</li><li class="con-item">⚠️ The parent-child aggregation pattern spanning multiple services means roll-up calculations require cross-service orchestration or data duplication</li><li class="con-item">⚠️ Stored procedure logic that currently spans multiple bounded contexts must be decomposed and rewritten in application code—extremely labor-intensive</li><li class="con-item">⚠️ Financial consistency requirements (guidance figures must be accurate) conflict with eventual consistency inherent in distributed systems</li><li class="con-item">⚠️ The Organizational Hierarchy shared kernel creates a single point of coupling—changes to hierarchy structure ripple across 6+ services</li><li class="con-item">⚠️ Sign-off workflows that currently execute in a single transaction must be redesigned as sagas with compensating actions</li></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Migration Strategy</h4>
+                        <ul class="migration-steps" style="list-style:none;padding-left:0;"><li>Step 1: Extract Organizational Hierarchy Service first—create a new service exposing entity/SBU hierarchy via REST APIs. Implement a database view in the monolith that redirects hierarchy reads to the new service via a thin adapter layer. Keep writes in the monolith initially.</li><li>Step 2: Extract Reporting Period & Configuration Service—since this is a low-write, high-read service with minimal business logic, it's low-risk. Create the service, migrate configuration tables, and have the monolith call the new service for period/cycle information.</li><li>Step 3: Extract Reference Data Service—another low-risk, low-complexity extraction. Migrate Adjustment_Master and Modified_Std_OnOff_Data to the new service. Monolith reads reference data via API calls instead of direct table access.</li><li>Step 4: Extract Identity & Access Control Service—implement as an authorization sidecar/gateway that intercepts requests. Migrate role and permission data. Monolith delegates authorization checks to the new service. This decouples the cross-cutting security concern early.</li><li>Step 5: Extract Actuals & Billed Hours Service—this is a data ingestion service with minimal coupling to write paths. Create the service, set up data import pipelines, and expose actuals via APIs. Revenue Guidance in the monolith now reads actuals from the new service.</li><li>Step 6: Extract System Operations & Monitoring Service—move procedure execution tracking and node metadata to a dedicated observability service. Instrument both monolith and new services to publish metrics here.</li><li>Step 7: Extract Opportunity Pipeline Service—migrate opportunity data and the stored procedures that calculate opportunity-driven revenue. Publish opportunity guidance events that the monolith's Revenue Guidance module consumes.</li><li>Step 8: Extract Project Estimation & Adjustments Service—this is the most complex extraction due to heavy stored procedure logic. Rewrite project estimation calculations in application code, migrate project data, and publish project estimate events to Revenue Guidance.</li><li>Step 9: Extract Account Adjustments & Sign-Off Service—implement the sign-off workflow as a saga pattern. Migrate account adjustment data and approval status. The service publishes signed-off figures as domain events.</li><li>Step 10: Extract Team & Collaboration Service (including Comments)—migrate team membership and comments data. Implement event-driven comment attachment (comments reference guidance entries by ID).</li><li>Step 11: Extract Revenue Guidance Core Service last—by this point, all upstream suppliers are already extracted. The remaining monolith IS the Revenue Guidance Core. Rewrite the aggregation/roll-up logic in application code, consuming events from all upstream services.</li><li>Step 12: Decommission the monolith—once Revenue Guidance Core is fully operational and all integration tests pass, redirect all traffic to the new services and shut down the legacy system.</li></ul>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Best For</h4>
+                        <p class="best-for">Organizations with large, specialized teams that can own individual bounded contexts and have mature DevOps capabilities to manage 10+ independently deployed services.</p>
+                    </div>
+                </div>
+                <div class="proposal-card">
+                    <div class="proposal-header">
+                        <h3>Proposal 2: Layer-Based Technical Decomposition</h3>
+                        <div class="proposal-badges">
+                            <span class="badge complexity-medium">Complexity: Medium</span>
+                            <span class="badge risk-medium">Risk: Medium</span>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Approach</h4>
+                        <p>layer-based</p>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Recommended Modules</h4>
+                        <div class="modules-grid">
+                            
+                    <div class="module-card">
+                        <h4>API Gateway & Presentation Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Unified entry point for all client requests. Handles request routing, authentication/authorization enforcement, rate limiting, and response formatting. Translates between external API contracts and internal service calls.</p>
+                        
+                        <p><strong>APIs:</strong> ALL external-facing endpoints routed through gateway, GET /api/v1/guidance/*, GET /api/v1/projects/*</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Authorization & Security Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Centralized authentication and authorization service. Validates tokens, resolves user roles and permissions, enforces access policies across all business operations. Provides policy decision point (PDP) for fine-grained access control.</p>
+                        <p><strong>Entities:</strong> DP_GUIDANCE_ROLE_MASTER, DP_GUIDANCE_MASTER_ACCESS, DP_Guidance_SBU_PL_Commit_User_Details</p>
+                        <p><strong>APIs:</strong> POST /auth/token/validate, GET /auth/policies/{userId}/{resource}, POST /auth/authorize</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Business Logic & Workflow Engine Module</h4>
+                        <p><strong>Responsibility:</strong> Contains all extracted business rules, validation logic, workflow orchestration (sign-off approvals, submission workflows), and domain calculations that were previously embedded in stored procedures. This is the core application logic layer.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Account_Submit_Status, Account_Sign_Off_Contract_Revenue_Status, Guidance_Team_Members, Guidance_PL_CBO_Display_Details</p>
+                        <p><strong>APIs:</strong> POST /workflows/sign-off/initiate, POST /workflows/submission/validate, GET /workflows/{workflowId}/status</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Aggregation & Calculation Engine Module</h4>
+                        <p><strong>Responsibility:</strong> Dedicated computation service for revenue roll-ups, forecast aggregations, variance calculations, and all parent-child hierarchy summations. Replaces the complex stored procedures that perform multi-level aggregations across entities, SBUs, accounts, and projects.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_FinalContractedRevenue_child, DP_Guidance_FinalContractedRevenue_parent, DP_Guidance_FinalHighProb_Child, DP_Guidance_FinalHighProb_Parent, DP_Guidance_MileStone_Revenue</p>
+                        <p><strong>APIs:</strong> POST /aggregate/entity/{entityId}/revenue, POST /aggregate/sbu/{sbuId}/rollup, GET /aggregate/period/{period}/summary</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Data Access & Persistence Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Unified data access layer that abstracts the underlying database. Manages all CRUD operations, maintains data integrity constraints, handles transactions, and provides a clean repository interface to the business logic layer. Initially wraps existing stored procedures.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Project_Default_Estimate_Drive, DP_Guidance_Project_Modified_Estimate_Drive, DP_Guidance_Project_Adjustments_Child, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Project_Revenue_Guidance_Drive</p>
+                        <p><strong>APIs:</strong> Internal repository interfaces only—not externally exposed, IProjectRepository, IAccountRepository</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Configuration & Reference Data Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Manages all system configuration, reporting period definitions, cycle settings, adjustment type masters, and lookup data. Provides a centralized configuration source for all other layers.</p>
+                        <p><strong>Entities:</strong> DP_App_CurrentReportingPeriodDetails, MonthsOfCycle, DP_Guidance_Settings, Adjustment_Master, Modified_Std_OnOff_Data</p>
+                        <p><strong>APIs:</strong> GET /config/current-period, GET /config/settings/{key}, GET /config/adjustment-types</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Event Bus & Integration Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Manages asynchronous communication between layers, event publishing/subscribing, and integration with external systems. Handles data change events, workflow state transitions, and notification dispatching.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Comments</p>
+                        <p><strong>APIs:</strong> POST /events/publish, POST /events/subscribe, GET /events/stream/{topic}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Observability & Operations Layer Module</h4>
+                        <p><strong>Responsibility:</strong> Centralized logging, monitoring, performance tracking, health checks, and alerting. Tracks procedure execution times, query performance, and system health across all layers.</p>
+                        <p><strong>Entities:</strong> Procedure_Execution_Time_Capture, SimpleDatabaseNode, QueryNode, ProcedureDatabaseNode</p>
+                        <p><strong>APIs:</strong> GET /ops/health, GET /ops/metrics, GET /ops/traces/{traceId}</p>
+                    </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <div class="pros-cons-grid">
+                            <div class="pros-section">
+                                <h4>✅ Pros</h4>
+                                <ul><li class="pro-item">✅ Directly addresses the stored-procedure-heavy architecture by creating a clear separation between data access and business logic without immediately breaking domain boundaries</li><li class="pro-item">✅ Lower operational complexity—fewer deployable units (8 vs 11) with clearer technical responsibilities</li><li class="pro-item">✅ The Aggregation Engine can be optimized independently with specialized compute resources (in-memory caching, parallel processing) for the critical roll-up calculations</li><li class="pro-item">✅ Easier initial extraction—you can wrap existing stored procedures in the Data Access Layer and gradually migrate logic upward to the Business Logic layer</li><li class="pro-item">✅ Maintains transactional consistency more easily since the Data Access Layer can still use database transactions during the transition period</li><li class="pro-item">✅ Teams can be organized by technical expertise (database specialists maintain Data Access Layer, application developers build Business Logic Layer)</li></ul>
+                            </div>
+                            <div class="cons-section">
+                                <h4>⚠️ Cons</h4>
+                                <ul><li class="con-item">⚠️ Does not align with DDD bounded contexts—domain concepts are split across layers, making it harder to reason about business capabilities holistically</li><li class="con-item">⚠️ Creates tight coupling between layers—changes to a business rule may require coordinated changes across Business Logic, Aggregation Engine, and Data Access layers</li><li class="con-item">⚠️ The Data Access Layer becomes a bottleneck and potential god-service containing all entity access patterns for the entire system</li><li class="con-item">⚠️ Does not enable independent team scaling around business capabilities—a change to project estimation logic touches multiple layers</li><li class="con-item">⚠️ Risk of recreating a distributed monolith where layers must be deployed together due to interface dependencies</li><li class="con-item">⚠️ Eventually requires a second decomposition phase to split layers into domain-aligned services for true independent deployability</li></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Migration Strategy</h4>
+                        <ul class="migration-steps" style="list-style:none;padding-left:0;"><li>Step 1: Introduce API Gateway—deploy an API gateway (e.g., Kong, AWS API Gateway) in front of the monolith. Route all existing client traffic through it. No logic changes, just traffic routing. This establishes the strangler fig entry point.</li><li>Step 2: Extract Authorization & Security Layer—implement a dedicated auth service that the API Gateway calls for every request. Migrate role/permission data from the monolith. The monolith's existing auth checks are replaced by gateway-level enforcement.</li><li>Step 3: Extract Configuration & Reference Data Layer—create a lightweight service for reporting periods, settings, and reference data. These are low-risk, read-heavy tables. The monolith reads configuration from the new service via cached API calls.</li><li>Step 4: Extract Observability & Operations Layer—deploy centralized monitoring (e.g., Prometheus/Grafana, ELK stack). Instrument the monolith to emit metrics and traces. Migrate procedure execution tracking to the new observability platform.</li><li>Step 5: Create the Data Access Layer as an internal library/module—refactor the monolith to route all database access through a clean repository interface. This doesn't require a separate deployment yet but establishes the abstraction boundary. Stored procedures are wrapped behind repository methods.</li><li>Step 6: Extract the Aggregation & Calculation Engine—identify the most complex stored procedures (revenue roll-ups, parent-child aggregations) and rewrite them as a dedicated service. The monolith calls this service for calculations instead of executing stored procedures directly. Run both in parallel and compare results for validation.</li><li>Step 7: Extract the Business Logic & Workflow Engine—migrate sign-off workflows, validation rules, and submission logic from stored procedures into the new service. The API Gateway routes workflow-related requests to this service instead of the monolith.</li><li>Step 8: Extract the Event Bus & Integration Layer—introduce a message broker (e.g., Kafka, RabbitMQ). Refactor the Business Logic layer to publish events on state changes. The monolith subscribes to events it still needs. Comments and collaboration features move here.</li><li>Step 9: Promote the Data Access Layer to a standalone service—once business logic is extracted, the remaining monolith is primarily data access. Deploy it as an independent service with well-defined repository APIs.</li><li>Step 10: Decommission the monolith—redirect all remaining traffic from the monolith to the appropriate layer services. Validate data consistency and shut down the legacy system.</li></ul>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Best For</h4>
+                        <p class="best-for">Teams with strong technical specialization (DBA team, backend team, frontend team) that need to address the stored-procedure-heavy architecture first before attempting domain decomposition.</p>
+                    </div>
+                </div>
+                <div class="proposal-card">
+                    <div class="proposal-header">
+                        <h3>Proposal 3: Hybrid Domain-Platform Decomposition</h3>
+                        <div class="proposal-badges">
+                            <span class="badge complexity-medium">Complexity: Medium</span>
+                            <span class="badge risk-medium">Risk: Medium</span>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Approach</h4>
+                        <p>hybrid</p>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Recommended Modules</h4>
+                        <div class="modules-grid">
+                            
+                    <div class="module-card">
+                        <h4>Platform: Organization & Configuration Foundation Module</h4>
+                        <p><strong>Responsibility:</strong> Shared platform service combining Organizational Hierarchy, Reporting Period/Cycle Configuration, and Reference Data. Provides the foundational context (who, when, what types) that all domain services depend upon. Managed as a shared kernel with strict versioning and backward compatibility guarantees.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Entity_Parent, DP_Guidance_Entity_Child, SBU_Master, DP_App_CurrentReportingPeriodDetails, MonthsOfCycle</p>
+                        <p><strong>APIs:</strong> GET /platform/entities/{entityId}/hierarchy, GET /platform/sbu/{sbuId}, GET /platform/period/current</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Platform: Identity, Access & Collaboration Module</h4>
+                        <p><strong>Responsibility:</strong> Shared platform service combining Access Control, Team Management, and Comments/Annotations. Handles all user identity, authorization, team membership, and collaboration features as cross-cutting platform capabilities.</p>
+                        <p><strong>Entities:</strong> DP_GUIDANCE_ROLE_MASTER, DP_GUIDANCE_MASTER_ACCESS, DP_Guidance_SBU_PL_Commit_User_Details, Guidance_Team_Members, Guidance_PL_CBO_Display_Details</p>
+                        <p><strong>APIs:</strong> POST /platform/auth/validate, GET /platform/auth/permissions/{userId}/{resource}, GET /platform/teams/{teamId}/members</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Platform: Observability & Operations Module</h4>
+                        <p><strong>Responsibility:</strong> Centralized operational monitoring, performance tracking, health checking, and alerting for all services in the ecosystem.</p>
+                        <p><strong>Entities:</strong> Procedure_Execution_Time_Capture, SimpleDatabaseNode, QueryNode, ProcedureDatabaseNode</p>
+                        <p><strong>APIs:</strong> POST /platform/ops/metrics, GET /platform/ops/health, GET /platform/ops/dashboard</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Domain: Revenue Inputs & Estimation Module</h4>
+                        <p><strong>Responsibility:</strong> Consolidated domain service handling all revenue input sources: project estimates (default and modified), opportunity pipeline data, and actuals/billed hours. This service owns the 'bottom-up' data that feeds into revenue guidance—everything from individual project estimates to opportunity-driven projections to historical actuals.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Project_Default_Estimate_Drive, DP_Guidance_Project_Modified_Estimate_Drive, DP_Guidance_Project_Revenue_Guidance_Drive, DP_Guidance_Opportunity_Parent_Drive, DP_Guidance_Opportunity_Child_Drive</p>
+                        <p><strong>APIs:</strong> GET /revenue-inputs/projects/{projectId}/estimates, PUT /revenue-inputs/projects/{projectId}/estimates/modify, GET /revenue-inputs/opportunities/{accountId}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Domain: Adjustments & Approvals Module</h4>
+                        <p><strong>Responsibility:</strong> Consolidated domain service handling all adjustment workflows (project-level and account-level) and the sign-off/approval process. Owns the 'top-down' modifications to guidance—management adjustments, account-level overrides, and the formal approval chain that validates final figures.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_Project_Adjustments_Child, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Account_Adjustments_Child, DP_Guidance_Account_Adjustments_Parent, DP_Guidance_Account_Submit_Status</p>
+                        <p><strong>APIs:</strong> POST /adjustments/project/{projectId}, GET /adjustments/project/{projectId}, POST /adjustments/account/{accountId}</p>
+                    </div>
+                    <div class="module-card">
+                        <h4>Domain: Revenue Guidance & Forecasting Engine Module</h4>
+                        <p><strong>Responsibility:</strong> The core domain service that consumes inputs from Revenue Inputs & Estimation and modifications from Adjustments & Approvals to produce the final revenue guidance figures. Performs aggregation, roll-up calculations, and produces the contracted revenue, high-probability, and milestone-based forecasts.</p>
+                        <p><strong>Entities:</strong> DP_Guidance_FinalContractedRevenue_child, DP_Guidance_FinalContractedRevenue_parent, DP_Guidance_FinalHighProb_Child, DP_Guidance_FinalHighProb_Parent, DP_Guidance_MileStone_Revenue</p>
+                        <p><strong>APIs:</strong> GET /guidance/{period}/contracted-revenue/{entityId}, GET /guidance/{period}/high-probability/{entityId}, GET /guidance/{period}/milestone/{entityId}</p>
+                    </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <div class="pros-cons-grid">
+                            <div class="pros-section">
+                                <h4>✅ Pros</h4>
+                                <ul><li class="pro-item">✅ Reduces service count to 6 manageable units (3 platform + 3 domain) following Fowler's 'coarse-grained first' advice—can be further decomposed later as boundaries stabilize</li><li class="pro-item">✅ Platform services cleanly separate cross-cutting concerns (auth, config, monitoring) from business logic, addressing the stored-procedure coupling without over-decomposing</li><li class="pro-item">✅ Domain services align with natural business workflow: Inputs → Adjustments → Final Guidance, making the data flow intuitive and the event-driven architecture straightforward</li><li class="pro-item">✅ Consolidating project and opportunity inputs into one service avoids the cross-service aggregation problem—roll-ups within Revenue Inputs happen in-process</li><li class="pro-item">✅ The shared platform layer explicitly manages the shared kernels (Org Hierarchy, Reporting Period) with clear API contracts and versioning, preventing implicit coupling</li><li class="pro-item">✅ Balances team autonomy with operational simplicity—a team of 15-25 can realistically own and operate 6 services with proper DevOps practices</li></ul>
+                            </div>
+                            <div class="cons-section">
+                                <h4>⚠️ Cons</h4>
+                                <ul><li class="con-item">⚠️ The Revenue Inputs & Estimation service is still fairly large, combining project, opportunity, and actuals concerns—may need future decomposition</li><li class="con-item">⚠️ Platform services could become bottlenecks if not properly scaled, since every domain service depends on Organization & Configuration Foundation</li><li class="con-item">⚠️ The Adjustments & Approvals service combines project and account adjustments which have different approval workflows—may create internal complexity</li><li class="con-item">⚠️ Still requires significant stored procedure rewriting, particularly for the Revenue Guidance & Forecasting Engine's aggregation logic</li><li class="con-item">⚠️ The coarse-grained domain services may mask internal coupling that becomes problematic as the system grows</li><li class="con-item">⚠️ Event-driven communication between the three domain services introduces eventual consistency for financial figures—requires careful handling of the recalculation trigger chain</li></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Migration Strategy</h4>
+                        <ul class="migration-steps" style="list-style:none;padding-left:0;"><li>Step 1: Extract Platform: Observability & Operations—deploy centralized monitoring (Prometheus, Grafana, distributed tracing). Instrument the monolith. This is zero-risk and provides visibility for subsequent migrations.</li><li>Step 2: Extract Platform: Organization & Configuration Foundation—migrate entity hierarchy, SBU master, reporting period, cycle, settings, and reference data tables to a new service. Create a read-through cache in the monolith that falls back to the new service. Validate data consistency for 2 weeks before cutting over.</li><li>Step 3: Extract Platform: Identity, Access & Collaboration—implement the auth service with the same permission model. Deploy as a sidecar/policy agent. Migrate team membership and comments. The monolith delegates auth checks and comment operations to the platform service.</li><li>Step 4: Introduce an Event Bus (Kafka/RabbitMQ)—deploy the messaging infrastructure. Begin publishing domain events from the monolith for key state changes (estimate updates, adjustment applications, sign-offs). No consumers yet—this establishes the event backbone.</li><li>Step 5: Extract Domain: Revenue Inputs & Estimation—this is the first domain service extraction. Migrate project estimate tables, opportunity drive tables, and actuals/billed hours. Rewrite the stored procedures that calculate project estimates as application code. Publish ProjectEstimateUpdated and ActualsImported events. The monolith's guidance calculation now consumes these events instead of reading tables directly.</li><li>Step 6: Extract Domain: Adjustments & Approvals—migrate project and account adjustment tables plus sign-off status. Rewrite approval workflow stored procedures as a saga/state machine in the new service. Publish AdjustmentApplied and SignOffCompleted events. Run the new service in shadow mode alongside the monolith, comparing outputs.</li><li>Step 7: Extract Domain: Revenue Guidance & Forecasting Engine—this is the final and most critical extraction. Rewrite the aggregation/roll-up stored procedures as application code in the new service. The service subscribes to events from Revenue Inputs and Adjustments & Approvals, maintains its own materialized view of guidance figures, and serves the final contracted/high-prob/milestone revenue APIs.</li><li>Step 8: Parallel running and validation—run both the monolith and the new Revenue Guidance Engine simultaneously for 1-2 full reporting cycles. Compare outputs at every aggregation level (entity, SBU, account, project). Investigate and resolve any discrepancies.</li><li>Step 9: Traffic cutover—gradually shift read traffic from the monolith to the new services using feature flags (10% → 25% → 50% → 100%). Monitor error rates and latency at each stage.</li><li>Step 10: Decommission the monolith—once all traffic is served by the new services and 2+ reporting cycles have completed successfully, archive the monolith codebase and decommission the legacy database (after a 90-day retention period for rollback safety).</li></ul>
+                    </div>
+
+                    <div class="proposal-section">
+                        <h4>Best For</h4>
+                        <p class="best-for">Mid-sized teams (15-30 engineers) that need to balance domain alignment with operational pragmatism, especially when the organization lacks experience managing many microservices and wants to start coarse-grained before refining boundaries.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="roadmap">
+            <div class="roadmap-layout">
+                <section class="roadmap-section wins-section">
+                    <h2>Easiest Wins (Start Here)</h2>
+                    <p class="section-description">These contexts are good candidates for early extraction.</p>
+                    <div class="roadmap-grid">
+                        
+                <div class="roadmap-item win-item">
+                    <h4>System Operations & Monitoring</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-low">Risk: LOW</span>
+                        <span class="badge effort-low">Effort: Low</span>
+                    </div>
+                    <p>Completely decoupled from all business contexts, no inbound or outbound relationships in the context map, purely operational/infrastructure concern with low complexity and simple entities</p>
+                </div>
+                <div class="roadmap-item win-item">
+                    <h4>Comments & Annotations</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-low">Risk: LOW</span>
+                        <span class="badge effort-low">Effort: Low</span>
+                    </div>
+                    <p>Single entity, low complexity, only one outbound customer-supplier relationship to Revenue Guidance & Forecasting. Can be extracted as a simple service with an event-driven or API-based integration</p>
+                </div>
+                <div class="roadmap-item win-item">
+                    <h4>Team & Collaboration</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-low">Risk: LOW</span>
+                        <span class="badge effort-low">Effort: Low</span>
+                    </div>
+                    <p>Low complexity, only 2 entities, single outbound dependency to Access Control & Role Management. Clear bounded context with collaboration metadata that is not on the critical revenue calculation path</p>
+                </div>
+                <div class="roadmap-item win-item">
+                    <h4>Reporting Period & Cycle Configuration</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-low">Risk: LOW</span>
+                        <span class="badge effort-medium">Effort: Medium</span>
+                    </div>
+                    <p>Low complexity with only 3 entities and well-defined configuration data. Although it has shared-kernel relationships, the data is relatively static (period/cycle definitions) making it a good candidate for extraction as a configuration service with cached reads</p>
+                </div>
+                <div class="roadmap-item win-item">
+                    <h4>Reference Data & Adjustments Master</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-low">Risk: LOW</span>
+                        <span class="badge effort-low">Effort: Low</span>
+                    </div>
+                    <p>Low complexity lookup/master data with only 2 entities. Outbound customer-supplier relationships are straightforward reference data lookups that can be served via a simple API or replicated cache</p>
+                </div>
+                    </div>
+                </section>
+
+                <section class="roadmap-section danger-section">
+                    <h2>⚠️ Danger Zones (Proceed with Caution)</h2>
+                    <p class="section-description">These contexts are high-risk and should be approached carefully.</p>
+                    <div class="roadmap-grid">
+                        
+                <div class="roadmap-item danger-item">
+                    <h4>Revenue Guidance & Forecasting</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-high">Risk: HIGH</span>
+                    </div>
+                    <p>Core business context with highest complexity (6 entities). It is the primary downstream consumer receiving data from 5 other contexts (Project Estimation, Opportunity Pipeline, Account Adjustments, Actuals, Comments) and has shared-kernel coupling with Organizational Hierarchy and Reporting Period. Extracting this incorrectly would break the entire forecasting engine</p>
+                    <p class="dependencies"><strong>Dependencies:</strong> Project Estimation & Adjustments, Opportunity Pipeline, Account Adjustments & Sign-Off, Actuals & Billed Hours, Organizational Hierarchy & Entity Management, Reporting Period & Cycle Configuration, Access Control & Role Management, Comments & Annotations</p>
+                </div>
+                <div class="roadmap-item danger-item">
+                    <h4>Organizational Hierarchy & Entity Management</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-high">Risk: HIGH</span>
+                    </div>
+                    <p>Shared-kernel relationship with 3 other contexts (Revenue Guidance, Project Estimation, Account Adjustments) means tightly coupled data models. Changing this context risks cascading schema/model changes across multiple critical business contexts. Shared-kernel is the tightest form of coupling in DDD</p>
+                    <p class="dependencies"><strong>Dependencies:</strong> Revenue Guidance & Forecasting, Project Estimation & Adjustments, Account Adjustments & Sign-Off</p>
+                </div>
+                <div class="roadmap-item danger-item">
+                    <h4>Project Estimation & Adjustments</h4>
+                    <div class="roadmap-badges">
+                        <span class="badge risk-high">Risk: HIGH</span>
+                    </div>
+                    <p>High complexity (5 entities), feeds directly into Revenue Guidance & Forecasting, has shared-kernel coupling with Organizational Hierarchy and Reporting Period. Contains business-critical estimation logic that directly impacts revenue numbers</p>
+                    <p class="dependencies"><strong>Dependencies:</strong> Revenue Guidance & Forecasting, Organizational Hierarchy & Entity Management, Reporting Period & Cycle Configuration, Reference Data & Adjustments Master</p>
+                </div>
+                    </div>
+                </section>
+
+                <section class="roadmap-section order-section">
+                    <h2>Recommended Extraction Order</h2>
+                    <div class="phases-timeline">
+                        
+                <div class="phase-item">
+                    <div class="phase-number">Phase 1</div>
+                    <div class="phase-content">
+                        <h4>Unknown</h4>
+                        <p>Extract peripheral, low-complexity contexts with minimal coupling first. These have clear boundaries, no shared-kernel relationships (except Team->Access which is simple), and pose near-zero risk to core business logic. Builds team confidence and establishes migration patterns, CI/CD pipelines, and inter-service communication standards.</p>
+                        
+                    </div>
+                </div>
+                <div class="phase-item">
+                    <div class="phase-number">Phase 2</div>
+                    <div class="phase-content">
+                        <h4>Unknown</h4>
+                        <p>Extract foundational platform services next. Reporting Period has shared-kernel coupling but the data is configuration-like and relatively static—break the shared-kernel by publishing period data via API/events. Access Control is a cross-cutting concern that can be extracted as a centralized auth service. Both enable cleaner boundaries for subsequent phases.</p>
+                        
+                    </div>
+                </div>
+                <div class="phase-item">
+                    <div class="phase-number">Phase 3</div>
+                    <div class="phase-content">
+                        <h4>Unknown</h4>
+                        <p>Extract medium-complexity supplier contexts that feed into Revenue Guidance. These have customer-supplier relationships (not shared-kernel) making them cleaner to decouple via well-defined APIs or domain events. Account Adjustments requires the shared-kernel with Org Hierarchy to be resolved first (via anti-corruption layer), but its medium complexity makes it manageable in this phase.</p>
+                        
+                    </div>
+                </div>
+                <div class="phase-item">
+                    <div class="phase-number">Phase 4</div>
+                    <div class="phase-content">
+                        <h4>Unknown</h4>
+                        <p>Tackle the high-risk shared-kernel contexts. By this phase, downstream consumers have been extracted with anti-corruption layers in place. Org Hierarchy can be extracted as a dedicated service with published events for hierarchy changes. Project Estimation follows since its shared-kernel dependencies (Org Hierarchy, Reporting Period) are now services with defined contracts.</p>
+                        
+                    </div>
+                </div>
+                <div class="phase-item">
+                    <div class="phase-number">Phase 5</div>
+                    <div class="phase-content">
+                        <h4>Unknown</h4>
+                        <p>Extract the core domain last. By this phase, all supplier contexts are already independent services with well-defined APIs and event contracts. Revenue Guidance can now be rebuilt/extracted as the central orchestrating service consuming from clean upstream boundaries. This minimizes risk to the most business-critical context and leverages all patterns established in earlier phases.</p>
+                        
+                    </div>
+                </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="relationships">
+            <section class="relationships-section">
+                <h2>Domain Relationships (Strategic)</h2>
+                <p class="section-description">How bounded contexts interact with each other.</p>
+                <div class="relationships-grid">
+                    
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Project estimates and adjustments feed into the overall revenue guidance calculations. Project context supplies data that the Revenue Guidance context consumes to produce final forecasts.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Opportunity Pipeline</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Opportunity data (especially high-probability opportunities) drives revenue guidance figures. The pipeline context supplies opportunity-level revenue expectations.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Reporting</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Account-level adjustments modify the final revenue guidance. The sign-off process governs when contracted revenue guidance becomes official.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Actuals and billed hours provide baseline data against which guidance is compared and validated. This context supplies historical performance data.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">shared-kernel</div>
+                    <p class="rel-description">Entity and SBU hierarchies are shared structural data used by revenue guidance to aggregate and organize forecasts. Both contexts depend on the same organizational model.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">shared-kernel</div>
+                    <p class="rel-description">Projects are organized within the entity/SBU hierarchy. Both contexts share the organizational structure as a foundational model.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Reporting</span>
+                    </div>
+                    <div class="rel-type">shared-kernel</div>
+                    <p class="rel-description">Account adjustments and sign-offs are scoped to entities and SBUs within the organizational hierarchy.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Guidance Workflow</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Reporting</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Access control determines who can submit, approve, and sign off on account-level guidance. Role management supplies authorization decisions.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Guidance Workflow</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Role-based access controls who can view and modify revenue guidance data. The access context supplies permission checks.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">shared-kernel</div>
+                    <p class="rel-description">Reporting periods and cycle definitions are fundamental shared concepts that govern when guidance is collected and for which time periods.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Guidance</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">shared-kernel</div>
+                    <p class="rel-description">Project estimates are tied to specific reporting periods and cycles. Both contexts share the temporal framework.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Guidance Estimation</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Adjustment master data defines the types and rules for project adjustments. Reference data context supplies lookup values.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Guidance Estimation</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Reporting</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Adjustment master data defines valid adjustment categories used at the account level.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Guidance Workflow</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Comments are attached to guidance entries providing context and rationale. The comments context is a supporting service to the core guidance context.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Reporting</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Guidance Workflow</span>
+                    </div>
+                    <div class="rel-type">customer-supplier</div>
+                    <p class="rel-description">Team membership informs access control decisions. Team context supplies membership data that the access context uses for authorization.</p>
+                </div>
+                <div class="relationship-card">
+                    <div class="rel-arrow">
+                        <span class="rel-from">Revenue Reporting</span>
+                        <span class="rel-connector">→</span>
+                        <span class="rel-to">Revenue Guidance</span>
+                    </div>
+                    <div class="rel-type">acl</div>
+                    <p class="rel-description">Monitoring observes the guidance system's performance without coupling to its domain model. An anti-corruption layer separates operational concerns from business logic.</p>
+                </div>
+                </div>
+            </section>
+
+            <section class="relationships-section">
+                <h2>Package Relationships</h2>
+                <p class="section-description">Dependencies between code packages (from Neo4j analysis).</p>
+                <div class="relationships-grid">
+                    <p class="empty-message">No package relationships identified.</p>
+                </div>
+            </section>
+        </div>
+        
+        <div class="tab-content" id="recommended">
+            <div class="recommended-layout">
+                <section class="rec-intro-section">
+                    <h2>Recommended Bounded Contexts</h2>
+                    <p class="section-intro">
+                        These bounded contexts represent the recommended target architecture for
+                        decomposing the monolith. Each context groups entities by
+                        <strong>business capability</strong> and shows the classes and tables
+                        directly assigned to that context.
+                    </p>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value">5</div>
+                            <div class="metric-label-row"><span class="metric-label">Bounded Contexts</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-6" title="Number of recommended bounded contexts in the redesign proposal." aria-label="Number of recommended bounded contexts in the redesign proposal."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-6" popover class="metric-help-popover" role="tooltip">Number of recommended bounded contexts in the redesign proposal.</div></span></div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-value">0.58</div>
+                            <div class="metric-label-row"><span class="metric-label">Avg Cohesion</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-4" title="Mean estimated cohesion across recommended contexts (LLM estimate where applicable)." aria-label="Mean estimated cohesion across recommended contexts (LLM estimate where applicable)."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-4" popover class="metric-help-popover" role="tooltip">Mean estimated cohesion across recommended contexts (LLM estimate where applicable).</div></span></div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-value">A: 2, C: 2, D: 1</div>
+                            <div class="metric-label-row"><span class="metric-label">Grade Distribution</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-5" title="Count of recommended contexts at each quality grade (e.g. A: 2, B: 1)." aria-label="Count of recommended contexts at each quality grade (e.g. A: 2, B: 1)."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-5" popover class="metric-help-popover" role="tooltip">Count of recommended contexts at each quality grade (e.g. A: 2, B: 1).</div></span></div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="rec-contexts-section">
+                    <h3>Recommended Bounded Contexts (5)</h3>
+                    <div class="rec-contexts-grid">
+                        
+                <div class="rec-context-card grade-border-orange">
+                    <div class="rec-card-header">
+                        <h3>Revenue Guidance</h3>
+                        <div class="rec-card-badges">
+                            <span class="grade-badge grade-orange">C</span>
+                            <span class="complexity-badge complexity-medium">medium</span>
+                            <span class="rec-cohesion-badge">Cohesion: 0.62</span>
+                            
+                        </div>
+                    </div>
+                    <p class="rec-capability">Manages revenue forecasting adjustments, contracted revenue guidance, and high-probability revenue projections at both parent and child levels.</p>
+                    
+                    <div class="rec-rationale">Manages revenue forecasting adjustments, contracted revenue guidance, and high-probability revenue projections at both parent and child levels.</div>
+                    
+                    <details class="rec-entities-details">
+                        <summary>
+                            <strong>Classes (10):</strong>
+                            <span class="rec-entity-preview">DP_Guidance_Account_Adjustments_Parent, DP_Guidance_FinalContractedRevenue_parent, DP_Guidance_Account_Adjustments_Child, DP_Actuals, DP_Guidance_FinalHighProb_Parent, DP_Guidance_Opportunity_Parent_Drive ...</span>
+                        </summary>
+                        <div class="rec-entity-tags"><span class="rec-entity-tag">DP_Guidance_Account_Adjustments_Parent</span><span class="rec-entity-tag">DP_Guidance_FinalContractedRevenue_parent</span><span class="rec-entity-tag">DP_Guidance_Account_Adjustments_Child</span><span class="rec-entity-tag">DP_Actuals</span><span class="rec-entity-tag">DP_Guidance_FinalHighProb_Parent</span><span class="rec-entity-tag">DP_Guidance_Opportunity_Parent_Drive</span><span class="rec-entity-tag">DP_Guidance_FinalContractedRevenue_child</span><span class="rec-entity-tag">DP_Guidance_FinalHighProb_Child</span><span class="rec-entity-tag">DP_Guidance_Opportunity_Child_Drive</span><span class="rec-entity-tag">Adjustment_Master</span></div>
+                    </details>
+                    
+                    <details class="rec-tables-details">
+                        <summary>
+                            <strong>Tables (10):</strong>
+                            <span class="rec-entity-preview">Adjustment_Master, DP_Actuals, DP_Guidance_Account_Adjustments_Child, DP_Guidance_Account_Adjustments_Parent, DP_Guidance_FinalContractedRevenue_child, DP_Guidance_FinalContractedRevenue_parent ...</span>
+                        </summary>
+                        <div class="rec-table-tags"><span class="rec-table-tag">Adjustment_Master</span><span class="rec-table-tag">DP_Actuals</span><span class="rec-table-tag">DP_Guidance_Account_Adjustments_Child</span><span class="rec-table-tag">DP_Guidance_Account_Adjustments_Parent</span><span class="rec-table-tag">DP_Guidance_FinalContractedRevenue_child</span><span class="rec-table-tag">DP_Guidance_FinalContractedRevenue_parent</span><span class="rec-table-tag">DP_Guidance_FinalHighProb_Child</span><span class="rec-table-tag">DP_Guidance_FinalHighProb_Parent</span><span class="rec-table-tag">DP_Guidance_Opportunity_Child_Drive</span><span class="rec-table-tag">DP_Guidance_Opportunity_Parent_Drive</span></div>
+                    </details>
+                    
+                    <div class="rec-aggregates">
+                        <strong>Key Aggregates:</strong>
+                        AccountAdjustments, FinalContractedRevenue
+                    </div>
+                    
+                </div>
+                <div class="rec-context-card grade-border-orange">
+                    <div class="rec-card-header">
+                        <h3>Revenue Guidance</h3>
+                        <div class="rec-card-badges">
+                            <span class="grade-badge grade-orange">C</span>
+                            <span class="complexity-badge complexity-medium">medium</span>
+                            <span class="rec-cohesion-badge">Cohesion: 0.57</span>
+                            
+                        </div>
+                    </div>
+                    <p class="rec-capability">Manages project revenue forecasting and guidance, including adjustments, milestone-based revenue recognition, billed hours tracking, and PRR revenue across planning cycles.</p>
+                    
+                    <div class="rec-rationale">Manages project revenue forecasting and guidance, including adjustments, milestone-based revenue recognition, billed hours tracking, and PRR revenue across planning cycles.</div>
+                    
+                    <details class="rec-entities-details">
+                        <summary>
+                            <strong>Classes (8):</strong>
+                            <span class="rec-entity-preview">DP_Guidance_Project_Revenue_Guidance_Drive, DP_Guidance_Entity_Parent, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Project_Adjustments_Child, DP_Guidance_PRRRevenue, DP_Guidance_MileStone_Revenue ...</span>
+                        </summary>
+                        <div class="rec-entity-tags"><span class="rec-entity-tag">DP_Guidance_Project_Revenue_Guidance_Drive</span><span class="rec-entity-tag">DP_Guidance_Entity_Parent</span><span class="rec-entity-tag">DP_Guidance_Project_Adjustments_Parent</span><span class="rec-entity-tag">DP_Guidance_Project_Adjustments_Child</span><span class="rec-entity-tag">DP_Guidance_PRRRevenue</span><span class="rec-entity-tag">DP_Guidance_MileStone_Revenue</span><span class="rec-entity-tag">DP_Guidance_BilledHours</span><span class="rec-entity-tag">MonthsOfCycle</span></div>
+                    </details>
+                    
+                    <details class="rec-tables-details">
+                        <summary>
+                            <strong>Tables (8):</strong>
+                            <span class="rec-entity-preview">DP_Guidance_BilledHours, DP_Guidance_Entity_Parent, DP_Guidance_MileStone_Revenue, DP_Guidance_Project_Adjustments_Child, DP_Guidance_Project_Adjustments_Parent, DP_Guidance_Project_Revenue_Guidance_Drive ...</span>
+                        </summary>
+                        <div class="rec-table-tags"><span class="rec-table-tag">DP_Guidance_BilledHours</span><span class="rec-table-tag">DP_Guidance_Entity_Parent</span><span class="rec-table-tag">DP_Guidance_MileStone_Revenue</span><span class="rec-table-tag">DP_Guidance_Project_Adjustments_Child</span><span class="rec-table-tag">DP_Guidance_Project_Adjustments_Parent</span><span class="rec-table-tag">DP_Guidance_Project_Revenue_Guidance_Drive</span><span class="rec-table-tag">DP_Guidance_PRRRevenue</span><span class="rec-table-tag">MonthsOfCycle</span></div>
+                    </details>
+                    
+                    <div class="rec-aggregates">
+                        <strong>Key Aggregates:</strong>
+                        ProjectRevenueGuidance, ProjectAdjustments, MilestoneRevenue
+                    </div>
+                    
+                </div>
+                <div class="rec-context-card grade-border-red">
+                    <div class="rec-card-header">
+                        <h3>Revenue Reporting</h3>
+                        <div class="rec-card-badges">
+                            <span class="grade-badge grade-red">D</span>
+                            <span class="complexity-badge complexity-low">low</span>
+                            <span class="rec-cohesion-badge">Cohesion: 0.00</span>
+                            
+                        </div>
+                    </div>
+                    <p class="rec-capability">Manages contract revenue sign-off status, reporting period details, and guidance display for financial reporting workflows.</p>
+                    
+                    <div class="rec-rationale">Manages contract revenue sign-off status, reporting period details, and guidance display for financial reporting workflows.</div>
+                    
+                    <div class="rec-entities-inline">
+                        <strong>Classes (6):</strong>
+                        <div class="rec-entity-tags"><span class="rec-entity-tag">Account_Sign_Off_Contract_Revenue_Status</span><span class="rec-entity-tag">DP_App_CurrentReportingPeriodDetails</span><span class="rec-entity-tag">Guidance_PL_CBO_Display_Details</span><span class="rec-entity-tag">Guidance_Team_Members</span><span class="rec-entity-tag">Procedure_Execution_Time_Capture</span><span class="rec-entity-tag">SBU_Master</span></div>
+                    </div>
+                    
+                    <div class="rec-tables-inline">
+                        <strong>Tables (6):</strong>
+                        <div class="rec-table-tags"><span class="rec-table-tag">Account_Sign_Off_Contract_Revenue_Status</span><span class="rec-table-tag">DP_App_CurrentReportingPeriodDetails</span><span class="rec-table-tag">Guidance_PL_CBO_Display_Details</span><span class="rec-table-tag">Guidance_Team_Members</span><span class="rec-table-tag">Procedure_Execution_Time_Capture</span><span class="rec-table-tag">SBU_Master</span></div>
+                    </div>
+                    
+                    <div class="rec-aggregates">
+                        <strong>Key Aggregates:</strong>
+                        Account_Sign_Off_Contract_Revenue_Status, DP_App_CurrentReportingPeriodDetails
+                    </div>
+                    
+                </div>
+                <div class="rec-context-card grade-border-green">
+                    <div class="rec-card-header">
+                        <h3>Guidance Workflow</h3>
+                        <div class="rec-card-badges">
+                            <span class="grade-badge grade-green">A</span>
+                            <span class="complexity-badge complexity-medium">medium</span>
+                            <span class="rec-cohesion-badge">Cohesion: 0.87</span>
+                            
+                        </div>
+                    </div>
+                    <p class="rec-capability">Manages the submission, approval, and commitment workflow for financial guidance at the SBU/P&amp;L level, including user assignments, comments, and access controls.</p>
+                    
+                    <div class="rec-rationale">Manages the submission, approval, and commitment workflow for financial guidance at the SBU/P&amp;L level, including user assignments, comments, and access controls.</div>
+                    
+                    <div class="rec-entities-inline">
+                        <strong>Classes (6):</strong>
+                        <div class="rec-entity-tags"><span class="rec-entity-tag">DP_Guidance_SBU_PL_Commit_User_Details</span><span class="rec-entity-tag">DP_Guidance_Account_Submit_Status</span><span class="rec-entity-tag">DP_Guidance_Entity_Child</span><span class="rec-entity-tag">DP_Guidance_Comments</span><span class="rec-entity-tag">DP_GUIDANCE_MASTER_ACCESS</span><span class="rec-entity-tag">DP_GUIDANCE_ROLE_MASTER</span></div>
+                    </div>
+                    
+                    <div class="rec-tables-inline">
+                        <strong>Tables (6):</strong>
+                        <div class="rec-table-tags"><span class="rec-table-tag">DP_Guidance_Account_Submit_Status</span><span class="rec-table-tag">DP_Guidance_Comments</span><span class="rec-table-tag">DP_Guidance_Entity_Child</span><span class="rec-table-tag">DP_GUIDANCE_MASTER_ACCESS</span><span class="rec-table-tag">DP_GUIDANCE_ROLE_MASTER</span><span class="rec-table-tag">DP_Guidance_SBU_PL_Commit_User_Details</span></div>
+                    </div>
+                    
+                    <div class="rec-aggregates">
+                        <strong>Key Aggregates:</strong>
+                        GuidanceCommitment, SubmissionStatus, GuidanceAccess
+                    </div>
+                    
+                </div>
+                <div class="rec-context-card grade-border-green">
+                    <div class="rec-card-header">
+                        <h3>Guidance Estimation</h3>
+                        <div class="rec-card-badges">
+                            <span class="grade-badge grade-green">A</span>
+                            <span class="complexity-badge complexity-low">low</span>
+                            <span class="rec-cohesion-badge">Cohesion: 0.83</span>
+                            
+                        </div>
+                    </div>
+                    <p class="rec-capability">Manages default and modified drive estimation parameters for dynamic positioning guidance projects, including standard on/off data configurations.</p>
+                    
+                    <div class="rec-rationale">Manages default and modified drive estimation parameters for dynamic positioning guidance projects, including standard on/off data configurations.</div>
+                    
+                    <div class="rec-entities-inline">
+                        <strong>Classes (4):</strong>
+                        <div class="rec-entity-tags"><span class="rec-entity-tag">DP_Guidance_Project_Default_Estimate_Drive</span><span class="rec-entity-tag">DP_Guidance_Project_Modified_Estimate_Drive</span><span class="rec-entity-tag">Modified_Std_OnOff_Data</span><span class="rec-entity-tag">DP_Guidance_Settings</span></div>
+                    </div>
+                    
+                    <div class="rec-tables-inline">
+                        <strong>Tables (4):</strong>
+                        <div class="rec-table-tags"><span class="rec-table-tag">DP_Guidance_Project_Default_Estimate_Drive</span><span class="rec-table-tag">DP_Guidance_Project_Modified_Estimate_Drive</span><span class="rec-table-tag">DP_Guidance_Settings</span><span class="rec-table-tag">Modified_Std_OnOff_Data</span></div>
+                    </div>
+                    
+                    <div class="rec-aggregates">
+                        <strong>Key Aggregates:</strong>
+                        DP_Guidance_Project_Default_Estimate_Drive, DP_Guidance_Project_Modified_Estimate_Drive
+                    </div>
+                    
+                </div>
+                    </div>
+                </section>
+
+                <section class="rec-rationale-section">
+                    <h3>Design Rationale</h3>
+                    <div class="card"><p>Pipeline domains enriched with LLM naming and split analysis. Each domain received its full entity, table, and flow data for accurate business naming.</p></div>
+                </section>
+                
+                
+                
+            </div>
+        </div>
+        
+        <div class="tab-content" id="metrics">
+            <div class="metrics-layout">
+                <section class="metrics-section">
+                    <h2>System Overview</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value">34</div>
+                            <div class="metric-label-row"><span class="metric-label">Total Entities</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-16" title="Nodes in the analysis graph (e.g. classes, tables, or unified entities), after ingestion and deduplication." aria-label="Nodes in the analysis graph (e.g. classes, tables, or unified entities), after ingestion and deduplication."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-16" popover class="metric-help-popover" role="tooltip">Nodes in the analysis graph (e.g. classes, tables, or unified entities), after ingestion and deduplication.</div></span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">5</div>
+                            <div class="metric-label-row"><span class="metric-label">Bounded Contexts</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-17" title="Bounded contexts shown in this report—recommended redesign contexts when present, otherwise contexts from LLM analysis." aria-label="Bounded contexts shown in this report—recommended redesign contexts when present, otherwise contexts from LLM analysis."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-17" popover class="metric-help-popover" role="tooltip">Bounded contexts shown in this report—recommended redesign contexts when present, otherwise contexts from LLM analysis.</div></span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">362</div>
+                            <div class="metric-label-row"><span class="metric-label">Relationships</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-18" title="Directed edges in the dependency graph used for structural and quality metrics." aria-label="Directed edges in the dependency graph used for structural and quality metrics."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-18" popover class="metric-help-popover" role="tooltip">Directed edges in the dependency graph used for structural and quality metrics.</div></span></div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">3</div>
+                            <div class="metric-label-row"><span class="metric-label">Proposals</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-19" title="Architectural modernization proposals included in this Domainify run." aria-label="Architectural modernization proposals included in this Domainify run."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-19" popover class="metric-help-popover" role="tooltip">Architectural modernization proposals included in this Domainify run.</div></span></div>
+                        </div>
+                    </div>
+                </section>
+
+                
+                <section class="metrics-section">
+                    <h2>Advanced Pipeline Quality Metrics</h2>
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-value">0.4625</div>
+                            <div class="metric-label-row"><span class="metric-label">SMQ</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-7" title="Structural Modularity Quotient (SMQ): average cohesion within domains minus average coupling across domain pairs. Higher suggests clearer separation between bounded contexts." aria-label="Structural Modularity Quotient (SMQ): average cohesion within domains minus average coupling across domain pairs. Higher suggests clearer separation between bounded contexts."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-7" popover class="metric-help-popover" role="tooltip">Structural Modularity Quotient (SMQ): average cohesion within domains minus average coupling across domain pairs. Higher suggests clearer separation between bounded contexts.</div></span></div>
+                            <div class="metric-desc">Cohesion minus coupling. Higher = cleaner boundaries.</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">0.6575</div>
+                            <div class="metric-label-row"><span class="metric-label">ICP</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-8" title="Inter-Call Percentage (ICP): fraction of graph edges whose endpoints lie in different domains. Lower is better—fewer dependencies cross boundaries." aria-label="Inter-Call Percentage (ICP): fraction of graph edges whose endpoints lie in different domains. Lower is better—fewer dependencies cross boundaries."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-8" popover class="metric-help-popover" role="tooltip">Inter-Call Percentage (ICP): fraction of graph edges whose endpoints lie in different domains. Lower is better—fewer dependencies cross boundaries.</div></span></div>
+                            <div class="metric-desc">Cross-domain dependency fraction. Lower = better.</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">0.7001</div>
+                            <div class="metric-label-row"><span class="metric-label">NED</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-9" title="Non-Extreme Distribution (NED): 1 minus (standard deviation of domain sizes ÷ mean size), clipped to 0–1. Higher means domains are more evenly sized." aria-label="Non-Extreme Distribution (NED): 1 minus (standard deviation of domain sizes ÷ mean size), clipped to 0–1. Higher means domains are more evenly sized."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-9" popover class="metric-help-popover" role="tooltip">Non-Extreme Distribution (NED): 1 minus (standard deviation of domain sizes ÷ mean size), clipped to 0–1. Higher means domains are more evenly sized.</div></span></div>
+                            <div class="metric-desc">Domain size balance. Higher = more balanced.</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">1.0</div>
+                            <div class="metric-label-row"><span class="metric-label">Flow Containment</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-10" title="Fraction of traced flows whose entire path stays inside one domain. Higher means behavioral paths respect proposed boundaries." aria-label="Fraction of traced flows whose entire path stays inside one domain. Higher means behavioral paths respect proposed boundaries."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-10" popover class="metric-help-popover" role="tooltip">Fraction of traced flows whose entire path stays inside one domain. Higher means behavioral paths respect proposed boundaries.</div></span></div>
+                            <div class="metric-desc">Use cases staying in one domain.</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value">0.2628</div>
+                            <div class="metric-label-row"><span class="metric-label">Modularity</span><span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-11" title="Network modularity Q for the domain partition (NetworkX on the undirected, weighted graph). Higher indicates stronger community structure." aria-label="Network modularity Q for the domain partition (NetworkX on the undirected, weighted graph). Higher indicates stronger community structure."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-11" popover class="metric-help-popover" role="tooltip">Network modularity Q for the domain partition (NetworkX on the undirected, weighted graph). Higher indicates stronger community structure.</div></span></div>
+                            <div class="metric-desc">Community structure quality.</div>
+                        </div>
+                    </div>
+                </section>
+
+
+                
+                <section class="metrics-section">
+                    <h2>Per Bounded Context Quality</h2>
+                    <div class="grade-legend">
+                        <span class="grade-legend-title">Grade Scale:</span>
+                        <span class="grade-legend-item"><span class="grade-badge grade-green">A</span> Excellent (≥0.80) — High cohesion, strong flow containment</span>
+                        <span class="grade-legend-item"><span class="grade-badge grade-green">B</span> Good (≥0.65) — Reasonable boundaries, minor improvements possible</span>
+                        <span class="grade-legend-item"><span class="grade-badge grade-orange">C</span> Fair (≥0.50) — Moderate cohesion, some cross-domain leakage</span>
+                        <span class="grade-legend-item"><span class="grade-badge grade-red">D</span> Needs Work (&lt;0.50) — Low cohesion or poor flow containment; refactoring recommended</span>
+                    </div>
+                    <div class="card">
+                        <table class="data-table">
+                            <thead>
+                                <tr><th><span class="th-with-help">Bounded Context<span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-12" title="Business-oriented name for this proposed bounded context." aria-label="Business-oriented name for this proposed bounded context."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-12" popover class="metric-help-popover" role="tooltip">Business-oriented name for this proposed bounded context.</div></span></span></th><th><span class="th-with-help">Entities<span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-13" title="Entities (graph nodes) assigned to this context." aria-label="Entities (graph nodes) assigned to this context."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-13" popover class="metric-help-popover" role="tooltip">Entities (graph nodes) assigned to this context.</div></span></span></th><th><span class="th-with-help">Cohesion<span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-14" title="Cohesion for this domain: internal edges among its entities versus the maximum possible undirected pairs (0–1). Higher means tighter grouping." aria-label="Cohesion for this domain: internal edges among its entities versus the maximum possible undirected pairs (0–1). Higher means tighter grouping."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-14" popover class="metric-help-popover" role="tooltip">Cohesion for this domain: internal edges among its entities versus the maximum possible undirected pairs (0–1). Higher means tighter grouping.</div></span></span></th><th><span class="th-with-help">Grade<span class="metric-help-stack"><button type="button" class="metric-help-btn" popovertarget="metric-help-15" title="Quality grade from cohesion and flow rules (see legend). A/B strong, C mixed, D suggests refactoring boundaries." aria-label="Quality grade from cohesion and flow rules (see legend). A/B strong, C mixed, D suggests refactoring boundaries."><span class="metric-help-icon" aria-hidden="true">i</span></button><div id="metric-help-15" popover class="metric-help-popover" role="tooltip">Quality grade from cohesion and flow rules (see legend). A/B strong, C mixed, D suggests refactoring boundaries.</div></span></span></th></tr>
+                            </thead>
+                            <tbody>
+                                
+                        <tr>
+                            <td>Revenue Guidance</td>
+                            <td>10</td>
+                            <td>0.62</td>
+                            <td><span class="grade-badge grade-orange">C</span></td>
+                        </tr>
+                        <tr>
+                            <td>Revenue Guidance</td>
+                            <td>8</td>
+                            <td>0.57</td>
+                            <td><span class="grade-badge grade-orange">C</span></td>
+                        </tr>
+                        <tr>
+                            <td>Revenue Reporting</td>
+                            <td>6</td>
+                            <td>0.00</td>
+                            <td><span class="grade-badge grade-red">D</span></td>
+                        </tr>
+                        <tr>
+                            <td>Guidance Workflow</td>
+                            <td>6</td>
+                            <td>0.87</td>
+                            <td><span class="grade-badge grade-green">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>Guidance Estimation</td>
+                            <td>4</td>
+                            <td>0.83</td>
+                            <td><span class="grade-badge grade-green">A</span></td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                
+
+                
+                <section class="metrics-section">
+                    <h2>Quality Flags</h2>
+                    <p class="section-intro">Issues detected during structural analysis. Address higher-severity items first to improve domain boundary quality.</p>
+                    <div class="card">
+                        <table class="data-table quality-flags-table">
+                            <thead>
+                                <tr><th></th><th>Flag</th><th>Details</th></tr>
+                            </thead>
+                            <tbody>
+                                
+                        <tr class="quality-flag-row severity-warning">
+                            <td class="flag-icon">!</td>
+                            <td class="flag-label">Low Cohesion</td>
+                            <td class="flag-description">
+                                <span><strong>Revenue Reporting</strong> has low internal cohesion (0.00).</span>
+                                <span class="flag-detail">Value: 0.0 · Threshold: 0.3</span>
+                                <span class="flag-tip">Entities inside this domain share few connections.</span>
+                            </td>
+                        </tr>
+                        <tr class="quality-flag-row severity-warning">
+                            <td class="flag-icon">!</td>
+                            <td class="flag-label">High Coupling</td>
+                            <td class="flag-description">
+                                <span><strong>Revenue Guidance</strong> and <strong>Revenue Guidance</strong> have high coupling (0.34).</span>
+                                <span class="flag-detail">Value: 0.3423 · Threshold: 0.25</span>
+                                <span class="flag-tip">This domain depends heavily on other domains.</span>
+                            </td>
+                        </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="metrics-section">
+                    <h2>Complexity Distribution</h2>
+                    <div class="complexity-chart">
+                        <div class="complexity-bar">
+                            <div class="complexity-segment low" style="width: 40.0%">
+                                <span>2 Low</span>
+                            </div>
+                            <div class="complexity-segment medium" style="width: 60.0%">
+                                <span>3 Medium</span>
+                            </div>
+                            <div class="complexity-segment high" style="width: 0.0%">
+                                <span>0 High</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="metrics-section">
+                    <h2>📈 Largest Contexts (by Artifact Count)</h2>
+                    <div class="bar-chart">
+                        
+                <div class="bar-chart-item">
+                    <div class="bar-label">Revenue Guidance</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: 100.0%"></div>
+                        <div class="bar-value">10</div>
+                    </div>
+                </div>
+                <div class="bar-chart-item">
+                    <div class="bar-label">Revenue Guidance</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: 80.0%"></div>
+                        <div class="bar-value">8</div>
+                    </div>
+                </div>
+                <div class="bar-chart-item">
+                    <div class="bar-label">Revenue Reporting</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: 60.0%"></div>
+                        <div class="bar-value">6</div>
+                    </div>
+                </div>
+                <div class="bar-chart-item">
+                    <div class="bar-label">Guidance Workflow</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: 60.0%"></div>
+                        <div class="bar-value">6</div>
+                    </div>
+                </div>
+                <div class="bar-chart-item">
+                    <div class="bar-label">Guidance Estimation</div>
+                    <div class="bar-container">
+                        <div class="bar-fill" style="width: 40.0%"></div>
+                        <div class="bar-value">4</div>
+                    </div>
+                </div>
+                    </div>
+                </section>
+
+                <section class="metrics-section">
+                    <h2>📁 Artifacts Breakdown</h2>
+                    <div class="artifacts-table">
+                        <div class="table-row">
+                            <div class="table-cell">JSON Files</div>
+                            <div class="table-cell">1</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">DDL Files</div>
+                            <div class="table-cell">2</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Neo4j Files</div>
+                            <div class="table-cell">1</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Diagrams</div>
+                            <div class="table-cell">0</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Documents</div>
+                            <div class="table-cell">0</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Text Files</div>
+                            <div class="table-cell">1</div>
+                        </div>
+                        <div class="table-row">
+                            <div class="table-cell">Knowledge Base</div>
+                            <div class="table-cell">11</div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+    
+    <footer class="dashboard-footer">
+        <span class="footer-meta">Pipeline: 2s</span>
+    </footer>
+    
+    <script>
+        // Report data (lightweight metadata only; detail panels are pre-rendered HTML)
+        const reportData = {"metadata":{"generated_date":"2026-07-03 05:54:11","analysis_method":"AI-Powered","llm_model":"bedrock/us.anthropic.claude-opus-4-6-v1","analysis_tier":"Current State + Structural Recommendations"},"artifacts":{"json_files":1,"ddl_files":2,"neo4j_files":1,"diagrams":0,"documents":0,"text_files":1,"knowledge_base":11,"entities":34,"relationships":362},"pipeline_quality":{"smq":0.4625,"icp":0.6575,"ned":0.7001,"flow_containment":1.0,"modularity":0.2628},"pipeline_per_domain_metrics":[{"domain_id":0,"cohesion":0.6222,"entity_count":10},{"domain_id":1,"cohesion":0.5714,"entity_count":8},{"domain_id":2,"cohesion":0.0,"entity_count":6},{"domain_id":3,"cohesion":0.8667,"entity_count":6},{"domain_id":4,"cohesion":0.8333,"entity_count":4}],"pipeline_quality_flags":[{"type":"low_cohesion","domain_id":2,"value":0.0,"threshold":0.3,"message":"Domain 'domain_4065' has low cohesion (0.00 \u003c 0.3)"},{"type":"high_coupling","domain_a":0,"domain_b":1,"value":0.3423,"threshold":0.25,"message":"Domains 0 and 1 have high coupling (0.34 \u003e 0.25)"}],"pipeline_timing":{"phase1_graph_build":0.012161016464233398,"phase1b_dedup":0.04741072654724121,"phase2_structural":0.5073831081390381,"phase3_semantic":1.6783597469329834,"phase4_flow":0.0020525455474853516,"phase5_synthesis":0.00811624526977539,"phase6_quality":0.0031099319458007812,"total":2.2585933208465576}};
+
+        // Tab switching
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', () => {
+                const tabId = button.dataset.tab;
+
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                button.classList.add('active');
+
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(tabId).classList.add('active');
+            });
+        });
+
+        // Context detail view (show/hide pre-rendered panels)
+        document.querySelectorAll('.context-list-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const panelId = 'ctx-detail-' + item.dataset.context;
+
+                document.querySelectorAll('.context-list-item').forEach(i => i.classList.remove('active'));
+                item.classList.add('active');
+
+                const placeholder = document.querySelector('#context-detail > .placeholder');
+                if (placeholder) placeholder.style.display = 'none';
+
+                document.querySelectorAll('.context-detail-content').forEach(p => p.style.display = 'none');
+                const panel = document.getElementById(panelId);
+                if (panel) panel.style.display = 'block';
+            });
+        });
+
+        // Complexity filter
+        const complexityFilter = document.getElementById('complexity-filter');
+        if (complexityFilter) {
+            complexityFilter.addEventListener('change', (e) => {
+                const filterValue = e.target.value;
+                document.querySelectorAll('.context-list-item').forEach(item => {
+                    if (filterValue === 'all') {
+                        item.style.display = 'flex';
+                    } else {
+                        const complexity = item.classList.contains(filterValue);
+                        item.style.display = complexity ? 'flex' : 'none';
+                    }
+                });
+            });
+        }
+
+        // Anchor metric-help popovers near their trigger button.
+        function positionMetricHelpPopover(trigger, pop) {
+            const margin = 8;
+            const rect = trigger.getBoundingClientRect();
+            pop.style.top = '0px';
+            pop.style.left = '0px';
+            const pw = pop.offsetWidth;
+            const ph = pop.offsetHeight;
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            let left = rect.left + rect.width / 2 - pw / 2;
+            left = Math.max(margin, Math.min(left, vw - pw - margin));
+            let top = rect.bottom + margin;
+            if (top + ph > vh - margin && rect.top - ph - margin >= margin) {
+                top = rect.top - ph - margin;
+            }
+            pop.style.top = top + 'px';
+            pop.style.left = left + 'px';
+        }
+
+        document.querySelectorAll('.metric-help-popover').forEach(pop => {
+            const trigger = document.querySelector('[popovertarget="' + pop.id + '"]');
+            if (!trigger) return;
+            pop.addEventListener('toggle', ev => {
+                if (ev.newState === 'open') positionMetricHelpPopover(trigger, pop);
+            });
+        });
+
+        console.log('Dashboard initialized successfully');
+    </script>
+</body>
+</html>

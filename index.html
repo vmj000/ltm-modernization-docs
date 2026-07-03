@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LTI Midtree — Modernization Artifacts</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%230d1b2a'/%3E%3Ctext%20x='32'%20y='47'%20font-family='Arial,sans-serif'%20font-size='46'%20font-weight='700'%20text-anchor='middle'%20fill='%2366bb6a'%3EA%3C/text%3E%3C/svg%3E">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh; color: #fff; padding: 40px 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { text-align: center; font-size: 2rem; margin-bottom: 8px; }
+        .subtitle { text-align: center; color: #8892b0; margin-bottom: 48px; font-size: 1.05rem; }
+        .cards { display: grid; gap: 24px; }
+        .card {
+            background: #0d1b2a; border-radius: 16px; padding: 32px 36px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            text-decoration: none; color: inherit;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            display: block;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 48px rgba(0,0,0,0.45);
+        }
+        .card-label {
+            display: inline-block; font-size: 0.7rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.1em;
+            padding: 4px 10px; border-radius: 6px; margin-bottom: 12px;
+        }
+        .card-label.analysis   { background: #1e3a5f; color: #64b5f6; }
+        .card-label.domain     { background: #1a3e2a; color: #66bb6a; }
+        .card-label.coverage   { background: #1e3a3a; color: #4dd0e1; }
+        .card-label.tests      { background: #3a3a1a; color: #fff176; }
+        .card-label.flow       { background: #3e2a1a; color: #ffb74d; }
+        .card-label.summary    { background: #2a1a3e; color: #b39ddb; }
+        .card-label.architecture { background: #1a3a3a; color: #80cbc4; }
+        .card-label.document   { background: #1a2e3e; color: #64b5f6; }
+        .card h2 { font-size: 1.3rem; margin-bottom: 8px; }
+        .card p  { color: #8892b0; font-size: 0.95rem; line-height: 1.5; }
+        .arrow {
+            float: right; margin-top: -28px; font-size: 1.4rem;
+            color: #4a5568; transition: color 0.2s ease;
+        }
+        .card:hover .arrow { color: #fff; }
+        .summary-bar {
+            margin-bottom: 40px; padding: 20px 24px;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px; text-align: center;
+        }
+        .summary-tech {
+            font-size: 0.85rem; color: #8892b0; margin-bottom: 12px;
+            font-weight: 500; letter-spacing: 0.03em;
+        }
+        .summary-desc {
+            color: #8892b0; font-size: 0.9rem; line-height: 1.6; margin-bottom: 16px;
+        }
+        .summary-stats {
+            display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+        }
+        .stat {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 0.75rem; font-weight: 600; color: #cbd5e1;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px; padding: 4px 10px; white-space: nowrap;
+        }
+        .stat .stat-val { color: #e2e8f0; }
+        .stat .stat-lbl { color: #64748b; font-weight: 400; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>LTI Midtree</h1>
+        <p class="subtitle">Modernization Artifacts</p>
+
+        <div class="summary-bar">
+            <div class="summary-tech">SQL Server T-SQL → C# .NET 8 + MongoDB</div>
+            <p class="summary-desc">2-procedure inference-bounded preview: two T-SQL stored procedures (~1,285 LOC) modernized to C# .NET 8 services on a MongoDB document model. All tables, entities, collections, and bounded contexts were inferred from procedure usage (no DDL or app source shipped); the code faithfully reproduces traced behaviour and is a preview, not production-ready.</p>
+            <div class="summary-stats">
+                <span class="stat" title="Source-side: T-SQL stored procedures modernized"><span class="stat-val">2</span><span class="stat-lbl">procedures</span></span>
+                <span class="stat" title="Source-side: wc -l over the two procedure files (626 + 659)"><span class="stat-val">1,285</span><span class="stat-lbl">source LOC</span></span>
+                <span class="stat" title="Inferred MongoDB collections (32 populated, 90 documents)"><span class="stat-val">33</span><span class="stat-lbl">collections</span></span>
+                <span class="stat" title="Domainify decomposition"><span class="stat-val">5</span><span class="stat-lbl">bounded contexts</span></span>
+                <span class="stat" title="Path-dependent: 6 parity + 8 unit + 7 integration"><span class="stat-val">21/21</span><span class="stat-lbl">tests pass</span></span>
+                <span class="stat" title="Path-dependent: SonarQube AMP Overall gate OK (0 vulns/bugs/smells/hotspots)"><span class="stat-val">PASS</span><span class="stat-lbl">quality gate</span></span>
+            </div>
+        </div>
+
+        <div class="cards">
+            <a class="card" href="modernization-summary.html" rel="noopener">
+                <span class="card-label summary">Summary</span>
+                <h2>Modernization Summary</h2>
+                <p>End-to-end engagement summary: source profile, MongoDB document model, domain decomposition, testing & quality, and the recommended next phase. <strong>PDF:</strong> <a href="modernization-summary.pdf">modernization-summary.pdf</a> (10pp, rendered diagrams).</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+
+            <a class="card" href="modernization-flow/index.html" target="_blank" rel="noopener">
+                <span class="card-label flow">Flow</span>
+                <h2>Modernization Flow</h2>
+                <p>Interactive step-by-step visualization of the modernization pipeline — from legacy T-SQL analysis through AI-assisted C# translation to the domain-aligned restructure.</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+
+            <a class="card" href="scope-map/index.html" target="_blank" rel="noopener">
+                <span class="card-label architecture">Scope</span>
+                <h2>Scope Map — Modernized vs. Remaining</h2>
+                <p>Interactive footprint map: the modernized 2-procedure slice set against the full platform that remains — proportional coverage bars and a layer-by-layer modernized-vs-remaining split.</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+
+            <a class="card" href="domainify/index.html" target="_blank" rel="noopener">
+                <span class="card-label domain">Domain</span>
+                <h2>Domain Decomposition</h2>
+                <p>Domainify domain-driven decomposition: 5 bounded contexts (Revenue Guidance, Revenue Reporting, Guidance Workflow, Guidance Estimation) mapped from the 34 inferred entities. Presented as-is from the interactive dashboard.</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+
+            <a class="card" href="coverage/index.html" rel="noopener">
+                <span class="card-label coverage">Coverage</span>
+                <h2>Coverage Reports</h2>
+                <p>Source-side behavioral baseline from state tracing: 99.7% T-SQL statement coverage (1020/1023) across both procedures, with 6 traced scenarios showing args, outputs, and per-table DML side effects — the parity oracle for the modernized C# services.</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+
+            <a class="card" href="domain-restructure-plan/index.html" target="_blank" rel="noopener">
+                <span class="card-label domain">Domain</span>
+                <h2>Domain Restructure Plan</h2>
+                <p>The domain-alignment restructuring plan (post-transpilation): Bounded Context → module map, single-aggregate write seams, and cross-context read-only ACL ports. Basis for the equivalent domainified project (dotnet_domainified/).</p>
+                <span class="arrow">&#8594;</span>
+            </a>
+        </div>
+    </div>
+</body>
+</html>

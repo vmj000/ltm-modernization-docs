@@ -1,0 +1,23 @@
+{
+  "scenario": "portfoliolead_centralteam",
+  "procedure": "dbo.sproc_Portfolio_Lead_Screen_Dataload",
+  "args": {
+    "Userid": 145179,
+    "Role": "CentralTeam"
+  },
+  "output": {
+    "return_code": 0,
+    "rows": [
+      {
+        "SBU": "SBU-Alpha"
+      },
+      {
+        "PortfolioName": "Portfolio-A",
+        "PortfolioUserName": "Bob PL",
+        "PLName": "Bob B"
+      }
+    ],
+    "output_params": {},
+    "result_set_count": 5
+  }
+}
